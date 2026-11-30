@@ -46,12 +46,17 @@ async function reachReview(page: Page) {
   await expect(page.getByRole('region', { name: 'Amounts' })).toContainText('Total₹525.00');
 }
 
-/** Pay, then choose an outcome on the mock gateway page; back on the return page. */
+/**
+ * Pay, then choose an outcome on the mock gateway page; back on the return page.
+ * Returns the gateway page's URL.
+ */
 async function payAndChoose(page: Page, choice: 'Fail' | 'Cancel' | 'Leave pending') {
-  await page.getByRole('button', { name: /^(Pay|Retry payment|Go back to payment)$/ }).click();
+  await page.getByRole('button', { name: /^(Pay|Retry payment)$/ }).click();
   await expect(page.getByRole('heading', { name: 'Mock payment' })).toBeVisible();
+  const gatewayUrl = page.url();
   await page.getByRole('button', { name: choice }).click();
   await expect(page).toHaveURL(RETURN);
+  return gatewayUrl;
 }
 
 function notPaid(page: Page) {
@@ -86,22 +91,28 @@ test('Pay → gateway → Fail → not completed → Retry → Cancel → Review
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 });
 
-test('Leave pending keeps confirming; changing the order waits for it', async ({ page }) => {
+test('Leave pending keeps confirming; no way back to payment or to change the order', async ({
+  page,
+}) => {
   await reachReview(page);
-  await payAndChoose(page, 'Leave pending');
+  const gatewayUrl = await payAndChoose(page, 'Leave pending');
   await expect(page.getByRole('heading', { name: 'Confirming payment…' })).toBeVisible();
+  // F-06 MN-2 / MN-3: while it awaits, the page offers no action at all.
+  await expect(page.getByRole('button', { name: 'Go back to payment' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review / change order' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Payment' }).getByRole('button')).toHaveCount(0);
   await expectNoAxeViolations(page); // confirming
   await notPaid(page);
 
-  await page.getByRole('button', { name: 'Review / change order' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Still confirming your previous payment…' }),
-  ).toBeVisible();
-  await expectNoAxeViolations(page); // still confirming
-
-  // Back to the same gateway page, then cancel there.
-  await payAndChoose(page, 'Cancel');
+  // The pending payment is resolved on its own gateway page (its URL, as from history).
+  await page.goto(gatewayUrl);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(RETURN);
   await expect(page.getByRole('heading', { name: 'Payment not completed' })).toBeVisible();
+  // A payment with an outcome is closed: its page offers nothing any more.
+  await page.goto(gatewayUrl);
+  await expect(page.getByText('This payment has ended. It can no longer be paid.')).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(0);
 });
 
 test('a payment in progress resumes at the payment page; the cart is locked', async ({ page }) => {
@@ -144,14 +155,36 @@ test('attempt_failed: the next poll shows Payment not completed', async ({ page,
   });
 });
 
-test('still_confirming: retrying waits for the unconfirmed attempt', async ({ page, context }) => {
-  await reachReview(page);
-  await payAndChoose(page, 'Leave pending');
-  await setScenario(context, 'still_confirming');
-  await page.getByRole('button', { name: 'Go back to payment' }).click();
+test('two tabs: Pay is refused while the other tab left a payment pending', async ({
+  page,
+  context,
+}) => {
+  await reachReview(page); // tab A stays on Review, with Pay
+  const other = await context.newPage(); // tab B, the same customer session
+  await other.goto(`${MENU}/checkout`);
+  const gatewayUrl = await payAndChoose(other, 'Leave pending');
+  await expect(other.getByRole('heading', { name: 'Confirming payment…' })).toBeVisible();
+
+  const pays: number[] = [];
+  page.on('response', (response) => {
+    if (response.request().method() === 'POST' && /\/payments$/.test(response.url())) {
+      pays.push(response.status());
+    }
+  });
+  await page.getByRole('button', { name: 'Pay', exact: true }).click();
+  await expect(page).toHaveURL(RETURN);
   await expect(
     page.getByRole('heading', { name: 'Still confirming your previous payment…' }),
   ).toBeVisible();
+  expect(page.url()).not.toContain('/mock-gateway/');
+  await expect(page.getByRole('region', { name: 'Payment' }).getByRole('button')).toHaveCount(0);
+  await expectNoAxeViolations(page); // still confirming
+  await notPaid(page);
+
+  // Tab A's one Pay was refused, and tab B's attempt is still the pending one.
+  expect(pays).toEqual([409]);
+  await other.goto(gatewayUrl);
+  await expect(other.getByRole('button', { name: 'Cancel' })).toBeVisible();
 });
 
 for (const [scenario, message] of [

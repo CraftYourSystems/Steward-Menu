@@ -34,7 +34,17 @@ export type CheckoutLine = z.output<typeof CheckoutLineSchema>;
  * Never a gateway reference or redirect URL. S4 never reports `paid`; it is in
  * the schema because the backend model has it (S5).
  */
-export const AttemptStatusSchema = z.enum(['awaiting_payment', 'paid', 'failed', 'abandoned']);
+export const AttemptStatusSchema = z.enum([
+  'awaiting_payment',
+  'paid',
+  'failed',
+  'abandoned',
+  // F-06: a PhonePe payment that needs staff (C3), a retry after a lost Create
+  // response (C6, off by default), and a held payment closed after its refund.
+  'held',
+  'orphaned',
+  'closed_refunded',
+]);
 export type AttemptStatus = z.output<typeof AttemptStatusSchema>;
 
 export const PaymentSummarySchema = z
@@ -42,11 +52,16 @@ export const PaymentSummarySchema = z
     latest_attempt: z.object({ status: AttemptStatusSchema }).nullable(),
     attempts_made: z.number().int().nonnegative(),
     attempts_limit: z.number().int().positive(),
+    // F-06, PhonePe only (absent for the stand-in): what the return page should say.
+    state_hint: z
+      .enum(['confirming', 'confirming_long', 'on_hold', 'could_not_open', 'retry_available'])
+      .optional(),
   })
   .transform((payment) => ({
     latestStatus: payment.latest_attempt?.status ?? null,
     attemptsMade: payment.attempts_made,
     attemptsLimit: payment.attempts_limit,
+    stateHint: payment.state_hint ?? null,
   }));
 export type PaymentSummary = z.output<typeof PaymentSummarySchema>;
 

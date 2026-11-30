@@ -187,6 +187,11 @@ describe('the review page', () => {
       'table_unavailable',
       "This table isn't taking orders right now. Please ask a member of staff.",
     ],
+    [
+      // F-06 D-12: PhonePe takes at least ₹1; no checkout is created.
+      'checkout_below_minimum_amount',
+      'Online payment needs a total of at least ₹1. Add an item or ask a member of staff.',
+    ],
   ])('explains %s without inventing a workaround', async (code, message) => {
     mswServer.use(
       http.post('*/customer/checkout/review', () =>

@@ -142,7 +142,14 @@ export function mockTaxMinor(subtotalMinor: number, rateBp: number): number {
   return Math.floor((subtotalMinor * rateBp + 5000) / 10000);
 }
 
-export type WireAttemptStatus = 'awaiting_payment' | 'paid' | 'failed' | 'abandoned';
+export type WireAttemptStatus =
+  | 'awaiting_payment'
+  | 'paid'
+  | 'failed'
+  | 'abandoned'
+  | 'held' // F-06 C3
+  | 'orphaned'
+  | 'closed_refunded';
 
 /** The payment summary of a `payment_started` checkout (S4, technical design §14). */
 export function buildPaymentSummary(statuses: WireAttemptStatus[], attemptsLimit = 5) {

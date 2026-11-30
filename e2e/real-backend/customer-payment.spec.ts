@@ -130,7 +130,7 @@ test('QR → review → Pay → stand-in Fail → return → polling → not com
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 });
 
-test('Leave pending stays unconfirmed; the customer can go back to the same payment', async ({
+test('Leave pending stays unconfirmed; Pay is refused and the old page resolves it', async ({
   page,
 }) => {
   await reachReview(page);
@@ -140,29 +140,80 @@ test('Leave pending stays unconfirmed; the customer can go back to the same paym
   await onStandIn(page, 'Leave pending');
   await expect(page.getByRole('heading', { name: 'Confirming payment…' })).toBeVisible();
 
-  // Changing the order waits for the unconfirmed attempt.
+  // F-06 MN-2 / MN-3: while it is unconfirmed the page offers no action at all.
   await page.waitForTimeout(16_000); // old enough for the backend to ask the stand-in
-  await page.getByRole('button', { name: 'Review / change order' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Still confirming your previous payment…' }),
-  ).toBeVisible();
-  await expectNoAxeViolations(page); // still confirming
+  await expect(page.getByRole('heading', { name: 'Confirming payment…' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go back to payment' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review / change order' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Payment' }).getByRole('button')).toHaveCount(0);
+  await expectNoAxeViolations(page); // confirming
   await neverPaid(page);
+
+  // The backend refuses Pay and never hands the stored redirect out again.
+  const checkoutId = (await checkout(page)).body.data.checkout_id as string;
+  const again = await page.request.post(`${API}/customer/checkout/${checkoutId}/payments`, {
+    headers: { Origin: APP_ORIGIN },
+  });
+  expect(again.status()).toBe(409);
+  expect((await again.json()).error.code).toBe('payment_still_confirming');
+  expect(await again.text()).not.toContain(new URL(firstPayment).pathname);
 
   // A payment-stage session resumes at the payment page from anywhere.
   await page.goto(`${MENU}/cart`);
   await expect(page).toHaveURL(new RegExp(`${MENU}/payment/return$`));
   await expect(page.getByRole('heading', { name: 'Confirming payment…' })).toBeVisible();
 
-  // Going back returns the same stand-in payment (no new attempt), where it is cancelled.
-  await page.getByRole('button', { name: 'Go back to payment' }).click();
-  await expect(page.getByRole('heading', { name: 'Stand-in payment' })).toBeVisible();
-  expect(page.url()).toBe(firstPayment);
+  // The pending payment is resolved on its own stand-in page (as from history).
+  await page.goto(firstPayment);
   await onStandIn(page, 'Cancel');
   await expect(page.getByRole('heading', { name: 'Payment not completed' })).toBeVisible({
     timeout: SETTLE_TIMEOUT,
   });
   expect((await checkout(page)).body.data.payment.attempts_made).toBe(1);
+  // Once it has an outcome, the old page completes nothing.
+  const late = await page.request.post(firstPayment, { form: { action: 'pay' }, maxRedirects: 0 });
+  expect(late.status()).toBe(409);
   await page.getByRole('button', { name: 'Review / change order' }).click();
   await expect(page).toHaveURL(new RegExp(`${MENU}/cart$`));
+});
+
+const EXPIRY_SECONDS = Number(process.env.E2E_STAND_IN_EXPIRY_SECONDS ?? 0);
+
+test('an expired stand-in payment is ended by the stand-in; only the retry can complete', async ({
+  page,
+}) => {
+  test.skip(
+    !EXPIRY_SECONDS || EXPIRY_SECONDS > 60,
+    'Needs the backend started with a short STEWARD_STAND_IN_EXPIRY_SECONDS and ' +
+      'E2E_STAND_IN_EXPIRY_SECONDS set to the same value (at most 60).',
+  );
+  await reachReview(page);
+  await page.getByRole('button', { name: 'Pay', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Stand-in payment' })).toBeVisible();
+  const firstPayment = page.url();
+  await onStandIn(page, 'Leave pending');
+  await expect(page.getByRole('heading', { name: 'Confirming payment…' })).toBeVisible();
+
+  // The stand-in itself ends the payment at its expiry; polling then shows Retry.
+  await expect(page.getByRole('heading', { name: 'Payment not completed' })).toBeVisible({
+    timeout: EXPIRY_SECONDS * 1000 + SETTLE_TIMEOUT,
+  });
+  await page.getByRole('button', { name: 'Retry payment' }).click();
+  await expect(page.getByRole('heading', { name: 'Stand-in payment' })).toBeVisible();
+  const secondPayment = page.url();
+  expect(secondPayment).not.toBe(firstPayment);
+
+  // The expired payment's page offers nothing and refuses a late completion.
+  const old = await page.request.get(firstPayment);
+  expect(await old.text()).toContain('This payment has ended');
+  const late = await page.request.post(firstPayment, { form: { action: 'pay' }, maxRedirects: 0 });
+  expect(late.status()).toBe(409);
+
+  // Only the retry can complete.
+  await onStandIn(page, 'Cancel');
+  await expect(page.getByRole('heading', { name: 'Payment not completed' })).toBeVisible({
+    timeout: SETTLE_TIMEOUT,
+  });
+  const record = (await checkout(page)).body.data.payment;
+  expect(record.attempts_made).toBe(2);
 });
