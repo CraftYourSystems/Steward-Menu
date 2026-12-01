@@ -864,15 +864,9 @@ export const customerHandlers = [
       }
       state.paying = true;
     } else {
-      const awaiting = state.attempts.find((attempt) => attempt.status === 'awaiting_payment');
-      if (awaiting) {
-        if (scenario === 'still_confirming' || !awaiting.redirectUrl) {
-          return conflict('payment_still_confirming', 'Still confirming.');
-        }
-        return HttpResponse.json(
-          { data: { redirect_url: awaiting.redirectUrl } },
-          { headers: NO_STORE },
-        );
+      // F-06 MN-2: an unresolved attempt blocks Pay; its redirect is never replayed.
+      if (state.attempts.some((attempt) => attempt.status === 'awaiting_payment')) {
+        return conflict('payment_still_confirming', 'Still confirming.');
       }
       if (state.attempts.length >= MAX_ATTEMPTS) {
         return conflict('payment_retry_limit', "This order can't be paid again.");
@@ -962,9 +956,13 @@ export const customerHandlers = [
           `<button type="submit" name="action" value="${value}">${label}</button>`,
       )
       .join('');
+    const open = attempt.outcome === null && attempt.status === 'awaiting_payment';
+    const body = open
+      ? `<form method="post">${buttons}</form>`
+      : '<p>This payment has ended. It can no longer be paid.</p>';
     return new HttpResponse(
       `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mock payment</title></head>` +
-        `<body><main><h1>Mock payment</h1><form method="post">${buttons}</form></main></body></html>`,
+        `<body><main><h1>Mock payment</h1>${body}</main></body></html>`,
       { headers: { 'Content-Type': 'text/html; charset=utf-8', ...NO_STORE } },
     );
   }),
@@ -972,6 +970,10 @@ export const customerHandlers = [
   http.post('*/mock-gateway/:attemptId', async ({ request, params }) => {
     const attempt = attemptsById.get(String(params.attemptId));
     if (!attempt) return notFound();
+    // Like the stand-in (MN-2): a payment with an outcome never takes another action.
+    if (attempt.outcome !== null || attempt.status !== 'awaiting_payment') {
+      return conflict('stand_in_payment_closed', 'This payment has ended.');
+    }
     const action = new URLSearchParams(await request.text()).get('action');
     if (action === 'pay' || action === 'pay_no_webhook') attempt.outcome = 'success';
     if (action === 'pay') {

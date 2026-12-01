@@ -7,6 +7,8 @@ import { CustomerQueryProvider } from '@/features/customer-session/components/Cu
 import { CustomerSessionBoundary } from '@/features/customer-session/components/CustomerSessionBoundary';
 import { ApiError } from '@/lib/api/errors';
 import { leaveForPayment } from '@/lib/navigation';
+import { setRealtimeSocketFactory } from '@/lib/realtime/use-customer-realtime';
+import { FakeSocket } from '@/test/fake-socket';
 import {
   buildCheckout,
   buildEnteredSession,
@@ -21,7 +23,7 @@ import { routerPush, setPathname, setSearchParams } from '@/test/next-navigation
 import { recordRequests, renderCustomerPage } from '@/test/render-customer';
 import { CustomerCheckoutPage } from './components/CustomerCheckoutPage';
 import { PaymentReturnPage } from './components/PaymentReturnPage';
-import { paymentProblemFor } from './payment-problem';
+import { BELOW_MINIMUM, ON_HOLD, paymentProblemFor } from './payment-problem';
 import { pollDelay } from './polling';
 
 vi.mock('@/lib/navigation', () => ({ leaveForPayment: vi.fn() }));
@@ -88,9 +90,16 @@ function conflict(code: string, details?: Record<string, unknown>) {
   );
 }
 
-/** Scripted reads for the return page: the checkout and its status. */
-function paymentBackend(attempts: WireAttemptStatus[]) {
+/**
+ * Scripted reads for the return page: the checkout and its status. Returns a
+ * setter that changes the state hint both reads report from then on.
+ */
+function paymentBackend(attempts: WireAttemptStatus[], stateHint?: string) {
   const checkout = buildCheckout({ lines: [{ dish: MOCK_DISHES.dal, quantity: 1 }], attempts });
+  const setHint = (hint: string) => {
+    (checkout.data.payment as Record<string, unknown>).state_hint = hint;
+  };
+  if (stateHint) setHint(stateHint);
   mswServer.use(
     http.post('*/customer/sessions', () =>
       HttpResponse.json(buildEnteredSession('1', undefined, 'payment'), { status: 200 }),
@@ -106,11 +115,40 @@ function paymentBackend(attempts: WireAttemptStatus[]) {
       }),
     ),
   );
+  return setHint;
 }
 
 async function openReturnPage() {
   renderCustomerPage('payment');
   await screen.findByRole('heading', { name: 'Payment' });
+}
+
+/**
+ * The checkout page and the payment page under one query client, as under the app's
+ * root layout; navigating re-renders from the root, as the App Router does.
+ */
+function renderCheckoutThenPayment() {
+  function App() {
+    const [path, setPath] = useState(`${BASE}/checkout`);
+    useEffect(() => {
+      routerPush.mockImplementation((href) => {
+        setPathname(href);
+        setPath(href);
+      });
+      return () => {
+        routerPush.mockReset();
+      };
+    }, []);
+    setPathname(path);
+    return (
+      <CustomerQueryProvider>
+        <CustomerSessionBoundary qrCode={MOCK_QR.table1}>
+          {path === RETURN ? <PaymentReturnPage /> : <CustomerCheckoutPage />}
+        </CustomerSessionBoundary>
+      </CustomerQueryProvider>
+    );
+  }
+  return render(<App />);
 }
 
 // ── Mapping and backoff ─────────────────────────────────────────────────────────
@@ -137,6 +175,8 @@ describe('payment problems', () => {
     ['payment_still_confirming', { kind: 'still_confirming' }],
     ['payment_retry_limit', { kind: 'retry_limit' }],
     ['restaurant_configuration_incomplete', { kind: 'configuration' }],
+    ['payment_on_hold', { kind: 'on_hold' }],
+    ['checkout_below_minimum_amount', { kind: 'below_minimum' }],
   ])('maps %s', (code, expected) => {
     expect(paymentProblemFor(api(code))).toEqual(expected);
   });
@@ -258,6 +298,81 @@ describe('Pay', () => {
     await userEvent.click(await openReviewed());
     await waitFor(() => expect(routerPush).toHaveBeenCalledWith(RETURN));
   });
+
+  it('payment_on_hold hands over to the payment page, which asks for staff', async () => {
+    mswServer.use(http.post('*/customer/checkout/:id/payments', () => conflict('payment_on_hold')));
+    await reviewed();
+    const { unmount } = renderCustomerPage('checkout');
+    await userEvent.click(await screen.findByRole('button', { name: 'Pay' }));
+    await waitFor(() => expect(routerPush).toHaveBeenCalledWith(RETURN));
+    expect(leaveForPayment).not.toHaveBeenCalled();
+
+    // The route the customer lands on, reading the held payment from the backend.
+    unmount();
+    paymentBackend(['held'], 'on_hold');
+    await openReturnPage();
+    expect(
+      await screen.findByRole('heading', { name: 'Your payment needs a member of staff' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ON_HOLD)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment|Review/ })).toBeNull();
+  });
+
+  it('stand-in: Pay while another tab’s attempt awaits is refused and never leaves', async () => {
+    const checkoutId = await reviewed();
+    renderCheckoutThenPayment();
+    const pay = await screen.findByRole('button', { name: 'Pay' });
+    await paid(checkoutId); // another tab paid and left it pending
+    const requests = recordRequests();
+
+    await userEvent.click(pay);
+    expect(
+      await screen.findByRole('heading', { name: 'Still confirming your previous payment…' }),
+    ).toBeInTheDocument();
+    expect(leaveForPayment).not.toHaveBeenCalled();
+    expect(requests.filter((r) => r.path.endsWith('/payments'))).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Go back to payment|Review/ })).toBeNull();
+    const status = await fetch(`${API}/customer/checkout/${checkoutId}/status`);
+    const { data } = (await status.json()) as {
+      data: { payment: { latest_attempt: { status: string }; attempts_made: number } };
+    };
+    expect(data.payment).toMatchObject({
+      latest_attempt: { status: 'awaiting_payment' },
+      attempts_made: 1, // no second attempt
+    });
+  });
+
+  it('PhonePe: Pay while an attempt is confirming is refused and never leaves', async () => {
+    await reviewed();
+    renderCheckoutThenPayment();
+    const pay = await screen.findByRole('button', { name: 'Pay' });
+    // The backend now has a confirming PhonePe attempt and refuses Pay (MN-2).
+    paymentBackend(['awaiting_payment'], 'confirming');
+    mswServer.use(
+      http.post('*/customer/checkout/:id/payments', () => conflict('payment_still_confirming')),
+    );
+    const requests = recordRequests();
+
+    await userEvent.click(pay);
+    expect(
+      await screen.findByRole('heading', { name: 'Still confirming your previous payment…' }),
+    ).toBeInTheDocument();
+    expect(leaveForPayment).not.toHaveBeenCalled();
+    expect(requests.filter((r) => r.path.endsWith('/payments'))).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Go back to payment|Review/ })).toBeNull();
+  });
+
+  it('checkout_below_minimum_amount is explained on the Pay step', async () => {
+    mswServer.use(
+      http.post('*/customer/checkout/:id/payments', () =>
+        conflict('checkout_below_minimum_amount'),
+      ),
+    );
+    await userEvent.click(await openReviewed());
+    expect(await screen.findByText(BELOW_MINIMUM)).toBeInTheDocument();
+    expect(leaveForPayment).not.toHaveBeenCalled();
+    expect(routerPush).not.toHaveBeenCalled();
+  });
 });
 
 // ── The return page ─────────────────────────────────────────────────────────────
@@ -299,14 +414,21 @@ describe('the payment return page', () => {
   });
 
   it('mounts fresh buttons when the state changes, so none animates between variants', async () => {
-    const checkoutId = await reviewed();
-    const gateway = await paid(checkoutId);
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Not completed → gateway error: both offer Retry payment, in fresh elements.
+    paymentBackend(['failed']);
+    mswServer.use(
+      http.post('*/customer/checkout/:id/payments', () =>
+        HttpResponse.json(
+          { error: { code: 'payment_gateway_unavailable', message: 'm', request_id: 'r' } },
+          { status: 502 },
+        ),
+      ),
+    );
     await openReturnPage();
-    const before = await screen.findByRole('button', { name: 'Go back to payment' });
-    await choose(gateway, 'fail');
-    await act(() => vi.advanceTimersByTimeAsync(2_100));
-    const after = await screen.findByRole('button', { name: 'Retry payment' });
+    const before = await screen.findByRole('button', { name: 'Retry payment' });
+    await userEvent.click(before);
+    await screen.findByRole('heading', { name: "We couldn't start the payment" });
+    const after = screen.getByRole('button', { name: 'Retry payment' });
     expect(after).not.toBe(before);
     expect(before.isConnected).toBe(false);
   });
@@ -364,25 +486,33 @@ describe('the payment return page', () => {
     expect(add.status).toBe(200);
   });
 
-  it('Review / change order while an attempt is unconfirmed shows Still confirming', async () => {
+  it('an unconfirmed attempt offers no Review / change order and sends no release', async () => {
     const checkoutId = await reviewed();
     await paid(checkoutId);
+    const requests = recordRequests();
     await openReturnPage();
     await screen.findByRole('heading', { name: 'Confirming payment…' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Review / change order' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Still confirming your previous payment…' }),
-    ).toBeInTheDocument();
-    expect(routerPush).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Go back to payment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Review / change order' })).toBeNull();
+    expect(requests.filter((r) => r.path.endsWith('/release'))).toEqual([]);
   });
 
-  it('Go back to payment returns to the same gateway page while it awaits', async () => {
-    const checkoutId = await reviewed();
-    const gateway = await paid(checkoutId);
+  it('while an attempt awaits, polling never sends Pay or leaves for the gateway', async () => {
+    await paid(await reviewed());
+    const requests = recordRequests();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await openReturnPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Go back to payment' }));
-    await waitFor(() => expect(leaveForPayment).toHaveBeenCalledWith(gateway));
+    await screen.findByRole('heading', { name: 'Confirming payment…' });
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(requests.filter((r) => r.path.endsWith('/status')).length).toBeGreaterThan(3);
+    expect(requests.filter((r) => r.method === 'POST' && r.path.includes('/checkout/'))).toEqual(
+      [],
+    );
+    expect(leaveForPayment).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Confirming payment…' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('a retry the gateway cannot start shows the gateway error', async () => {
@@ -407,29 +537,7 @@ describe('the payment return page', () => {
   it('a gateway error on Pay is handed to the payment page and shown there', async () => {
     await reviewed();
     selectMockScenario('gateway_error');
-    // One query client for both pages, as under the app's root layout; navigating
-    // re-renders from the root, as the App Router does.
-    function App() {
-      const [path, setPath] = useState(`${BASE}/checkout`);
-      useEffect(() => {
-        routerPush.mockImplementation((href) => {
-          setPathname(href);
-          setPath(href);
-        });
-        return () => {
-          routerPush.mockReset();
-        };
-      }, []);
-      setPathname(path);
-      return (
-        <CustomerQueryProvider>
-          <CustomerSessionBoundary qrCode={MOCK_QR.table1}>
-            {path === RETURN ? <PaymentReturnPage /> : <CustomerCheckoutPage />}
-          </CustomerSessionBoundary>
-        </CustomerQueryProvider>
-      );
-    }
-    render(<App />);
+    renderCheckoutThenPayment();
     await userEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     expect(
       await screen.findByRole('heading', { name: "We couldn't start the payment" }),
@@ -589,16 +697,223 @@ describe('payment mock scenarios', () => {
     ).toBeInTheDocument();
   });
 
-  it('still_confirming: retry and release wait', async () => {
+  it('still_confirming: the page offers no Pay, Go back or Review and keeps waiting', async () => {
     await paid(await reviewed());
     selectMockScenario('still_confirming');
     await openReturnPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Go back to payment' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Still confirming your previous payment…' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Confirming payment…' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
     expect(leaveForPayment).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Review / change order' }));
     expect(routerPush).not.toHaveBeenCalled();
+  });
+});
+
+// ── F-06: PhonePe states the backend reports (C3, C4, C6) ───────────────────────
+
+describe('F-06 payment states', () => {
+  it('a held payment asks for staff, shows the checkout reference and offers no retry', async () => {
+    paymentBackend(['held'], 'on_hold');
+    await openReturnPage();
+    expect(
+      await screen.findByRole('heading', { name: 'Your payment needs a member of staff' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "We couldn't confirm your payment. Please show this screen to a member of staff.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('checkout-1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment/ })).toBeNull();
+    expect(screen.queryByText(/charged|refund/i)).toBeNull();
+  });
+
+  it('a payment pending past expiry says not to pay again and offers no retry', async () => {
+    paymentBackend(['awaiting_payment'], 'confirming_long');
+    await openReturnPage();
+    expect(
+      await screen.findByRole('heading', { name: 'This payment is taking longer than usual' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Please don't pay again. A member of staff can help."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment|Review/ })).toBeNull();
+  });
+
+  it('a payment PhonePe could not open says the customer was not asked to pay', async () => {
+    paymentBackend(['awaiting_payment'], 'could_not_open');
+    await openReturnPage();
+    expect(
+      await screen.findByRole('heading', { name: "We couldn't open PhonePe" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/You haven't been asked to pay yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment|Review/ })).toBeNull();
+  });
+
+  it('a poll that reports the attempt held asks for staff and stops polling', async () => {
+    paymentBackend(['awaiting_payment'], 'confirming');
+    const requests = recordRequests();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openReturnPage();
+    await screen.findByRole('heading', { name: 'Confirming payment…' });
+    const polls = () => requests.filter((r) => r.path.endsWith('/status')).length;
+
+    paymentBackend(['held'], 'on_hold'); // newer handlers win: the backend now reports held
+    await act(() => vi.advanceTimersByTimeAsync(2_100));
+    expect(polls()).toBe(1);
+    expect(
+      await screen.findByRole('heading', { name: 'Your payment needs a member of staff' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment|Review/ })).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(polls()).toBe(1);
+  });
+
+  it('the stand-in (no hint) keeps the existing Confirming page', async () => {
+    paymentBackend(['awaiting_payment']);
+    await openReturnPage();
+    expect(await screen.findByRole('heading', { name: 'Confirming payment…' })).toBeInTheDocument();
+  });
+});
+
+// ── F-06 MN-3: no Review / change order while an attempt blocks ─────────────────
+
+describe('F-06 Review / change order while an attempt blocks', () => {
+  const gateways = [
+    ['PhonePe', 'confirming', 'retry_available'],
+    ['stand-in', undefined, undefined],
+  ] as const;
+
+  it.each(gateways)('%s: Confirming offers no Review and sends no release', async (_, hint) => {
+    paymentBackend(['awaiting_payment'], hint);
+    const requests = recordRequests();
+    await openReturnPage();
+    await screen.findByRole('heading', { name: 'Confirming payment…' });
+
+    expect(screen.queryByRole('button', { name: 'Review / change order' })).toBeNull();
+    expect(requests.filter((r) => r.path.endsWith('/release'))).toEqual([]);
+  });
+
+  // F-06 MN-2: nor a way back to the gateway; Pay is never sent from this page.
+  it.each(gateways)('%s: Confirming offers no Go back and sends no Pay', async (_, hint) => {
+    paymentBackend(['awaiting_payment'], hint);
+    const requests = recordRequests();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openReturnPage();
+    await screen.findByRole('heading', { name: 'Confirming payment…' });
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+
+    expect(screen.queryByRole('button', { name: 'Go back to payment' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(requests.filter((r) => r.path.endsWith('/payments'))).toEqual([]);
+    expect(leaveForPayment).not.toHaveBeenCalled();
+  });
+
+  it.each(gateways)(
+    '%s: polling alone shows Payment not completed with Retry and Review',
+    async (_, hint, failedHint) => {
+      // Realtime unavailable: the socket never opens, so no event or resync can
+      // prompt a read; only the status poll can move the page on.
+      const sockets: FakeSocket[] = [];
+      setRealtimeSocketFactory((url) => {
+        const socket = new FakeSocket(url);
+        sockets.push(socket);
+        return socket;
+      });
+      paymentBackend(['awaiting_payment'], hint);
+      const requests = recordRequests();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await openReturnPage();
+      await screen.findByRole('heading', { name: 'Confirming payment…' });
+      const polls = () => requests.filter((r) => r.path.endsWith('/status')).length;
+
+      paymentBackend(['failed'], failedHint); // newer handlers win: the attempt failed
+      await act(() => vi.advanceTimersByTimeAsync(2_100));
+      expect(polls()).toBe(1);
+
+      const panel = await screen.findByRole('alert');
+      expect(
+        within(panel).getByRole('heading', { name: 'Payment not completed' }),
+      ).toBeInTheDocument();
+      expect(within(panel).getByRole('button', { name: 'Retry payment' })).toBeEnabled();
+      expect(within(panel).getByRole('button', { name: 'Review / change order' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Go back to payment' })).toBeNull();
+      expect(sockets.length).toBeGreaterThan(0); // realtime was attempted, never opened
+      const checkoutWrites = requests.filter(
+        (r) => r.method !== 'GET' && r.path.includes('/customer/checkout'),
+      );
+      expect(checkoutWrites).toEqual([]);
+    },
+  );
+});
+
+// ── F-06 MN-A: a new state hint alone refreshes the page ────────────────────────
+
+describe('F-06 state hint changes while the statuses stay the same', () => {
+  /** Opens the return page on `from`, then lets the backend report `to`. */
+  async function hintChanges(from: string, fromHeading: string, to: string) {
+    const setHint = paymentBackend(['awaiting_payment'], from);
+    const requests = recordRequests();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openReturnPage();
+    await screen.findByRole('heading', { name: fromHeading });
+    const reads = () => requests.filter((r) => r.path === '/customer/checkout').length;
+    const polls = () => requests.filter((r) => r.path.endsWith('/status')).length;
+
+    // Two polls with the same hint: nothing to refresh.
+    await act(() => vi.advanceTimersByTimeAsync(5_100));
+    expect(polls()).toBe(2);
+    const readsBefore = reads();
+
+    setHint(to);
+    await act(() => vi.advanceTimersByTimeAsync(4_500)); // the next poll
+    expect(polls()).toBe(3);
+    return { requests, reads, readsBefore, polls };
+  }
+
+  const noPaymentWrites = (requests: { method: string; path: string }[]) =>
+    requests.filter((r) => r.method !== 'GET' && r.path.includes('/customer/checkout'));
+
+  it('confirming → confirming_long shows the longer-wait panel within one poll', async () => {
+    const { requests, reads, readsBefore } = await hintChanges(
+      'confirming',
+      'Confirming payment…',
+      'confirming_long',
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'This payment is taking longer than usual' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Please don't pay again. A member of staff can help."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment|Review/ })).toBeNull();
+    expect(reads()).toBe(readsBefore + 1);
+
+    // Same hint again: no further checkout reads.
+    await act(() => vi.advanceTimersByTimeAsync(6_750));
+    expect(reads()).toBe(readsBefore + 1);
+    expect(noPaymentWrites(requests)).toEqual([]);
+  });
+
+  it('could_not_open → confirming shows the Confirming page', async () => {
+    const { requests } = await hintChanges(
+      'could_not_open',
+      "We couldn't open PhonePe",
+      'confirming',
+    );
+    expect(await screen.findByRole('heading', { name: 'Confirming payment…' })).toBeInTheDocument();
+    expect(screen.queryByText(/You haven't been asked to pay yet/)).toBeNull();
+    expect(noPaymentWrites(requests)).toEqual([]);
+  });
+
+  it('confirming → on_hold asks for staff and stops polling', async () => {
+    const { requests, polls } = await hintChanges('confirming', 'Confirming payment…', 'on_hold');
+    expect(
+      await screen.findByRole('heading', { name: 'Your payment needs a member of staff' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry|Go back to payment|Review/ })).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(polls()).toBe(3);
+    expect(noPaymentWrites(requests)).toEqual([]);
   });
 });

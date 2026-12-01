@@ -15,6 +15,10 @@ export type PaymentProblem =
   | { kind: 'configuration' }
   /** An earlier attempt is still unconfirmed: keep waiting. */
   | { kind: 'still_confirming' }
+  /** A payment needs a member of staff (F-06 C3): no retry, no release. */
+  | { kind: 'on_hold' }
+  /** Online payment needs a total of at least ₹1 (F-06 D-12). */
+  | { kind: 'below_minimum' }
   /** The checkout had every allowed attempt: review or change the order. */
   | { kind: 'retry_limit' }
   /** The gateway could not start the payment; the attempt failed. */
@@ -60,6 +64,10 @@ export function paymentProblemFor(error: unknown): PaymentProblem {
       return { kind: 'configuration' };
     case 'payment_still_confirming':
       return { kind: 'still_confirming' };
+    case 'payment_on_hold':
+      return { kind: 'on_hold' };
+    case 'checkout_below_minimum_amount':
+      return { kind: 'below_minimum' };
     case 'payment_retry_limit':
       return { kind: 'retry_limit' };
     case 'payment_gateway_unavailable':
@@ -87,6 +95,11 @@ export function isOrderAlreadyPlaced(error: unknown): boolean {
 
 export const TALK_TO_STAFF =
   "This table isn't taking orders right now. Please ask a member of staff.";
+export const BELOW_MINIMUM =
+  'Online payment needs a total of at least ₹1. Add an item or ask a member of staff.';
+export const ON_HOLD =
+  "We couldn't confirm your payment. Please show this screen to a member of staff.";
+
 export const CANT_TAKE_ORDERS =
   "This restaurant can't take orders right now. Please ask a member of staff.";
 

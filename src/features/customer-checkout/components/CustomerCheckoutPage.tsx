@@ -21,6 +21,7 @@ import { ApiError, userMessageFor } from '@/lib/api/errors';
 import { leaveForPayment } from '@/lib/navigation';
 import { fetchCheckout, initiatePayment, reviewOrder } from '../api';
 import {
+  BELOW_MINIMUM,
   CANT_TAKE_ORDERS,
   paymentProblemFor,
   rateLimitedMessage,
@@ -143,6 +144,9 @@ export function CustomerCheckoutPage() {
         case 'still_confirming':
           toPayment('still_confirming');
           return;
+        case 'on_hold':
+          toPayment(null);
+          return;
         case 'retry_limit':
           toPayment('retry_limit');
           return;
@@ -211,6 +215,8 @@ function ReviewProblemNotice({ problem }: { problem: ReviewProblem | null }) {
     switch (problem.kind) {
       case 'configuration':
         return "This restaurant can't take orders right now. Please ask a member of staff.";
+      case 'below_minimum':
+        return BELOW_MINIMUM;
       case 'table_unavailable':
         return "This table isn't taking orders right now. Please ask a member of staff.";
       case 'rate_limited':
@@ -250,6 +256,8 @@ function PayProblemNotice({ problem }: { problem: PaymentProblem | null }) {
         return TALK_TO_STAFF;
       case 'configuration':
         return CANT_TAKE_ORDERS;
+      case 'below_minimum':
+        return BELOW_MINIMUM;
       case 'rate_limited':
         return rateLimitedMessage(problem.retryAfterSeconds);
       case 'error':

@@ -14,6 +14,8 @@ export type ReviewProblem =
   | { kind: 'table_unavailable' }
   /** Payment is in progress (S4): the order cannot be reviewed again until it is released. */
   | { kind: 'cart_locked' }
+  /** Online payment needs a total of at least ₹1 (F-06 D-12): no checkout was made. */
+  | { kind: 'below_minimum' }
   /** The session already placed its order (S5, F1-21). */
   | { kind: 'order_already_placed' }
   | { kind: 'rate_limited'; retryAfterSeconds: number | undefined }
@@ -41,6 +43,8 @@ export function reviewProblemFor(error: unknown): ReviewProblem {
       return { kind: 'table_unavailable' };
     case 'cart_locked':
       return { kind: 'cart_locked' };
+    case 'checkout_below_minimum_amount':
+      return { kind: 'below_minimum' };
     case 'order_already_placed':
       return { kind: 'order_already_placed' };
     default:
