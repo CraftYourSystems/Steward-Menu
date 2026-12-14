@@ -40,6 +40,7 @@ type WireItem = {
   base_price: { amount_minor: number; currency: 'INR' };
   preparation_time_minutes: number | null;
   image_ref: string | null;
+  image: { url: string; width: number; height: number; content_type: string } | null;
 };
 
 function item(id: string, name: string, amountMinor: number, prep: number | null): WireItem {
@@ -49,6 +50,7 @@ function item(id: string, name: string, amountMinor: number, prep: number | null
     base_price: { amount_minor: amountMinor, currency: 'INR' },
     preparation_time_minutes: prep,
     image_ref: null,
+    image: null,
   };
 }
 

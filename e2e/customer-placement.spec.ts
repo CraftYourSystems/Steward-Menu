@@ -65,8 +65,11 @@ test('Pay successfully → webhook → the order page, with the token', async ({
 
 test('Pay, no webhook → polling recovers the success → the order page', async ({ page }) => {
   await reachReview(page);
+  // The return page is left at the first status poll (2 s), so a check made afterwards can
+  // miss it under load: start waiting before the payment.
+  const returned = page.waitForURL(RETURN);
   await payWith(page, 'Pay, no webhook');
-  await expect(page).toHaveURL(RETURN);
+  await returned;
   await expect(page).toHaveURL(ORDER_PAGE, { timeout: 10_000 });
   await expect(token(page)).toBeVisible();
 });

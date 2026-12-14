@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -43,6 +43,16 @@ export function CustomerMenuPage() {
   const cart = useCart();
   const changes = useCartChanges();
   const [search, setSearch] = useState('');
+  const pressedByKeyboard = useRef<HTMLButtonElement | null>(null);
+
+  // Disabling a button while its add is sent drops keyboard focus. Give it back, unless the
+  // customer has moved on; focusing also scrolls the button clear of the cart bar.
+  useEffect(() => {
+    if (changes.isPending) return;
+    const button = pressedByKeyboard.current;
+    pressedByKeyboard.current = null;
+    if (button && document.activeElement === document.body) button.focus();
+  }, [changes.isPending]);
 
   if (menu.isPending || isUnauthorized(menu.error)) return <MenuLoading />;
   if (menu.isError) {
@@ -64,19 +74,25 @@ export function CustomerMenuPage() {
   const renderAction = (item: CustomerMenuItem) => {
     const count = inCart.get(item.id) ?? 0;
     return (
-      <div className="flex items-center gap-3">
+      // The count sits under the button: the control stays narrow and the button never moves.
+      <div className="flex flex-col-reverse items-end gap-1">
         {count > 0 ? (
-          <span className="rounded-full bg-brand-surface px-2.5 py-1 text-xs font-semibold text-brand tabular-nums">
+          <span className="rounded-full bg-brand-surface px-2 text-xs leading-4 font-semibold whitespace-nowrap text-brand tabular-nums">
             {count} in cart
           </span>
         ) : null}
         <Button
           variant="soft"
           size="sm"
-          className="gap-1"
+          // Focusing a button scrolls it clear of the floating cart bar, not just on screen.
+          className="scroll-mb-32 gap-1"
           aria-label={`Add ${item.name}`}
           disabled={changes.isPending}
-          onClick={() => changes.add(item.id)}
+          onClick={(event) => {
+            // `detail` is 0 when Enter or Space made the click.
+            pressedByKeyboard.current = event.detail === 0 ? event.currentTarget : null;
+            changes.add(item.id);
+          }}
         >
           <span aria-hidden="true">+</span>
           Add

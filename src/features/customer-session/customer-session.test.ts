@@ -43,7 +43,7 @@ describe('CustomerMenuSchema', () => {
       name: 'Dal Makhani',
       basePriceMinor: 22000,
       preparationTimeMinutes: 20,
-      imageRef: null,
+      image: null,
     });
     expect(menu.uncategorized.map((item) => item.name)).toEqual(['Masala Chaas']);
   });
