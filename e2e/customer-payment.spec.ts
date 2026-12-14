@@ -171,6 +171,9 @@ test('two tabs: Pay is refused while the other tab left a payment pending', asyn
       pays.push(response.status());
     }
   });
+  // The customer switches back to tab A. Left in the background, Chromium throttles its
+  // rendering, and under load the click alone can use most of the test's time.
+  await page.bringToFront();
   await page.getByRole('button', { name: 'Pay', exact: true }).click();
   await expect(page).toHaveURL(RETURN);
   await expect(
