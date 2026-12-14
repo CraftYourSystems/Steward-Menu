@@ -71,8 +71,10 @@ export function CustomerMenuView({
 function MenuItemRow({ item, action }: { item: CustomerMenuItem; action: ReactNode }) {
   return (
     <li className="px-5 py-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      {/* Text, then the thumbnail when there is one, then the cart control at the row's
+          far edge, all top-aligned. Side by side so an image adds little height. */}
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
           <p className="font-semibold tracking-tight break-words text-text">{item.name}</p>
           {item.preparationTimeMinutes !== null ? (
             <p className="mt-1 text-xs text-text-muted">
@@ -80,10 +82,14 @@ function MenuItemRow({ item, action }: { item: CustomerMenuItem; action: ReactNo
               {item.preparationTimeMinutes} min
             </p>
           ) : null}
+          <p className="mt-2 font-bold tracking-tight text-text">
+            <Money amountMinor={item.basePriceMinor} />
+          </p>
         </div>
         {item.image ? (
-          // A plain lazy <img>: the backend serves the stored WebP at its own size (O-2),
-          // and the intrinsic width/height reserve the box so the list does not shift.
+          // A plain lazy <img>: the backend serves the stored WebP at its own size (O-2), and
+          // the intrinsic width/height reserve the box so the list does not shift. The box is
+          // fixed; `object-contain` shows the whole image inside it instead of cropping.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={item.image.url}
@@ -92,15 +98,11 @@ function MenuItemRow({ item, action }: { item: CustomerMenuItem; action: ReactNo
             height={item.image.height}
             loading="lazy"
             decoding="async"
-            className="size-20 shrink-0 rounded-md border border-border bg-surface-muted object-cover"
+            className="size-16 shrink-0 rounded-md border border-border bg-surface-muted object-contain min-[360px]:size-20"
           />
         ) : null}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-bold tracking-tight text-text">
-          <Money amountMinor={item.basePriceMinor} />
-        </p>
-        {action}
+        {/* A fixed minimum width keeps the thumbnails in one line down the list. */}
+        {action ? <div className="flex min-w-20 shrink-0 justify-end">{action}</div> : null}
       </div>
     </li>
   );

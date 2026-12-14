@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { buildCustomerMenu } from '@/test/factories/customer';
 import { CustomerMenuView } from './components/CustomerMenuView';
@@ -43,5 +44,38 @@ describe('customer menu images', () => {
       image: { width: 1, height: 1 },
     });
     expect(CustomerMenuSchema.safeParse(wire).success).toBe(false);
+  });
+
+  // Rendered geometry (Add at the far right, thumbnail size and containment, mobile width)
+  // is asserted in a real browser: e2e/customer-mobile.spec.ts.
+  it('builds every row the same way, and each cart control still works', async () => {
+    const added: string[] = [];
+    render(
+      <CustomerMenuView
+        menu={menuWithImage()}
+        renderAction={(item) => (
+          <button onClick={() => added.push(item.name)}>Add {item.name}</button>
+        )}
+      />,
+    );
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      const add = within(row).getByRole('button', { name: /^Add / });
+      // Name, then time (when there is one), then the price: in that order within the row.
+      const texts = [...row.querySelectorAll('p')].map((p) => p.textContent ?? '');
+      expect(texts.at(-1)).toMatch(/₹/);
+      expect(texts[0]).toBe(add.textContent?.replace('Add ', ''));
+      // The image, when present, comes before the control and is not inside the text block.
+      const image = within(row).queryByRole('img');
+      if (image) {
+        expect(image.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(within(row).getByText(/₹/).parentElement).not.toContainElement(image);
+      }
+    }
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add Dal Makhani' }));
+    await user.click(screen.getByRole('button', { name: 'Add Paneer Tikka' }));
+    expect(added).toEqual(['Dal Makhani', 'Paneer Tikka']);
   });
 });
