@@ -176,6 +176,7 @@ export function buildCheckout({
   rateBp = MOCK_TAX_RATE_BP,
   attempts,
   outcome,
+  paymentMethods,
 }: {
   checkoutId?: string;
   name?: string;
@@ -189,6 +190,8 @@ export function buildCheckout({
   outcome?:
     | { status: 'placed'; orderRef: string; tokenNumber: string; placedAt: string }
     | { status: 'paid_not_placed' };
+  /** F-06: sent for an open checkout only where the restaurant accepts Cash. */
+  paymentMethods?: string[] | undefined;
 }) {
   const wireLines = lines.map((line) => ({
     name: line.dish.name,
@@ -219,6 +222,7 @@ export function buildCheckout({
         ],
         total: { amount_minor: subtotal + tax, currency: 'INR' as const },
       },
+      ...(paymentMethods ? { payment_methods: paymentMethods } : {}),
       ...(attempts ? { payment: buildPaymentSummary(attempts) } : {}),
       ...(outcome?.status === 'placed'
         ? {

@@ -16,6 +16,8 @@ export type ReviewProblem =
   | { kind: 'cart_locked' }
   /** Online payment needs a total of at least ₹1 (F-06 D-12): no checkout was made. */
   | { kind: 'below_minimum' }
+  /** A ₹0 total (F-06 Cash checkout): no checkout was made, whatever the restaurant accepts. */
+  | { kind: 'zero_total' }
   /** The session already placed its order (S5, F1-21). */
   | { kind: 'order_already_placed' }
   | { kind: 'rate_limited'; retryAfterSeconds: number | undefined }
@@ -44,7 +46,7 @@ export function reviewProblemFor(error: unknown): ReviewProblem {
     case 'cart_locked':
       return { kind: 'cart_locked' };
     case 'checkout_below_minimum_amount':
-      return { kind: 'below_minimum' };
+      return { kind: error.details?.minimum_minor === 1 ? 'zero_total' : 'below_minimum' };
     case 'order_already_placed':
       return { kind: 'order_already_placed' };
     default:

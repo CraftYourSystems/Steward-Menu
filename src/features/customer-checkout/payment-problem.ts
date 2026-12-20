@@ -19,6 +19,8 @@ export type PaymentProblem =
   | { kind: 'on_hold' }
   /** Online payment needs a total of at least ₹1 (F-06 D-12). */
   | { kind: 'below_minimum' }
+  /** The restaurant does not take Cash, or not for this total (F-06 Cash checkout). */
+  | { kind: 'cash_unavailable' }
   /** The checkout had every allowed attempt: review or change the order. */
   | { kind: 'retry_limit' }
   /** The gateway could not start the payment; the attempt failed. */
@@ -68,6 +70,8 @@ export function paymentProblemFor(error: unknown): PaymentProblem {
       return { kind: 'on_hold' };
     case 'checkout_below_minimum_amount':
       return { kind: 'below_minimum' };
+    case 'cash_unavailable':
+      return { kind: 'cash_unavailable' };
     case 'payment_retry_limit':
       return { kind: 'retry_limit' };
     case 'payment_gateway_unavailable':
@@ -97,6 +101,10 @@ export const TALK_TO_STAFF =
   "This table isn't taking orders right now. Please ask a member of staff.";
 export const BELOW_MINIMUM =
   'Online payment needs a total of at least ₹1. Add an item or ask a member of staff.';
+/** Review: no payment method takes a ₹0 total, whatever the restaurant accepts. */
+export const ZERO_TOTAL =
+  "An order with a total of ₹0 can't be placed. Add an item or ask a member of staff.";
+export const CASH_UNAVAILABLE = "This restaurant isn't accepting cash for this order.";
 export const ON_HOLD =
   "We couldn't confirm your payment. Please show this screen to a member of staff.";
 

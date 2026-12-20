@@ -286,12 +286,14 @@ function OrderView({
               </div>
             ))}
             <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-text">
-              <dt>Total paid</dt>
+              {/* Steward never learns whether cash was paid. */}
+              <dt>{order.cash ? 'Total' : 'Total paid'}</dt>
               <dd>
                 <Money amountMinor={order.totalMinor} />
               </dd>
             </div>
           </dl>
+          {order.cash ? <p className="mt-2 text-sm text-text">Payment method: Cash</p> : null}
         </section>
       </section>
     </article>

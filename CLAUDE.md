@@ -22,7 +22,7 @@ This repository's [docs/architecture.md](docs/architecture.md) explains how the 
 
 ## 3. Build in Vertical Slices
 
-Build F-01 slice by slice (S1 → S7 in the technical design). Each slice crosses UI, API integration, tests and docs. Do not build later-slice behavior early, and do not add routes for deferred behavior (customer order history, cancellation, editing, cash/card payment).
+Build F-01 slice by slice (S1 → S7 in the technical design). Each slice crosses UI, API integration, tests and docs. Do not build later-slice behavior early, and do not add routes for deferred behavior (customer order history, cancellation, editing, card payment, cash collection). Choosing Cash at checkout is in scope (F-06 Cash checkout, 2026-12-20): it is a button on the Review page, not a route.
 
 ## 4. The Backend Is the Authority
 
