@@ -102,6 +102,8 @@ type MockOrder = {
   status: OrderStatus;
   history: { state: OrderStatus; occurred_at: string }[];
   checkout: NonNullable<MockState['checkout']>['data'];
+  /** F-06: the customer chose Cash. */
+  cash: boolean;
   /** The placing session's cookie value, until Completed ends that session. */
   sessionValue: string | null;
   /** The SMS link's secret (a real backend stores only its hash). */
@@ -250,6 +252,7 @@ function orderResponse(order: MockOrder) {
       items: checkout.lines,
       amounts: checkout.amounts,
       history: order.history,
+      ...(order.cash ? { payment_method: 'cash' } : {}),
     },
   };
 }
@@ -464,6 +467,11 @@ function confirmSuccess(state: MockState, attempt: MockAttempt, scenario: MockSc
   if (attempt.status !== 'awaiting_payment') return;
   attempt.status = 'paid';
   state.paying = false;
+  place(state, scenario, false);
+}
+
+/** Places the order, as a verified payment does, or the customer's Cash choice (F-06). */
+function place(state: MockState, scenario: MockScenario, cash: boolean) {
   const unavailable = state.lines.some((line) => !isAvailable(line.itemId, scenario));
   state.placement =
     scenario === 'paid_not_placed' || unavailable
@@ -486,6 +494,7 @@ function confirmSuccess(state: MockState, attempt: MockAttempt, scenario: MockSc
       status: 'placed',
       history: [{ state: 'placed', occurred_at: placement.placedAt }],
       checkout: state.checkout.data,
+      cash,
       sessionValue,
       secret: `mockLinkSecret${placement.orderId.slice(-4)}`,
       linkExpired: false,
@@ -510,6 +519,7 @@ function checkoutView(state: MockState) {
   return {
     data: {
       ...state.checkout.data,
+      payment_methods: undefined, // an open checkout's only
       status: placement?.status ?? ('payment_started' as const),
       payment: buildPaymentSummary(state.attempts.map((attempt) => attempt.status)),
       ...(placement?.status === 'placed'
@@ -556,6 +566,12 @@ function writeGuard(request: Request): MockSession | Response {
 function changed(session: MockSession) {
   stateOf(session).checkout = null;
 }
+
+/** F-06: what the restaurant accepts; without Cash the backend sends no `payment_methods`. */
+const CASH_SCENARIO_METHODS: Partial<Record<MockScenario, string[]>> = {
+  cash_accepted: ['online', 'cash'],
+  cash_only: ['cash'],
+};
 
 export const customerHandlers = [
   http.post('*/customer/sessions', async ({ request }) => {
@@ -818,6 +834,7 @@ export const customerHandlers = [
           ? [{ dish: item, quantity: line.quantity, specialInstructions: line.instructions }]
           : [];
       }),
+      paymentMethods: CASH_SCENARIO_METHODS[scenario],
     });
     return HttpResponse.json(state.checkout, { status: 201, headers: NO_STORE });
   }),
@@ -864,15 +881,9 @@ export const customerHandlers = [
       }
       state.paying = true;
     } else {
-      const awaiting = state.attempts.find((attempt) => attempt.status === 'awaiting_payment');
-      if (awaiting) {
-        if (scenario === 'still_confirming' || !awaiting.redirectUrl) {
-          return conflict('payment_still_confirming', 'Still confirming.');
-        }
-        return HttpResponse.json(
-          { data: { redirect_url: awaiting.redirectUrl } },
-          { headers: NO_STORE },
-        );
+      // F-06 MN-2: an unresolved attempt blocks Pay; its redirect is never replayed.
+      if (state.attempts.some((attempt) => attempt.status === 'awaiting_payment')) {
+        return conflict('payment_still_confirming', 'Still confirming.');
       }
       if (state.attempts.length >= MAX_ATTEMPTS) {
         return conflict('payment_retry_limit', "This order can't be paid again.");
@@ -900,6 +911,32 @@ export const customerHandlers = [
     return HttpResponse.json(
       { data: { redirect_url: attempt.redirectUrl } },
       { headers: NO_STORE },
+    );
+  }),
+
+  // F-06: Cash places the open checkout's order at once, with no attempt.
+  http.post('*/customer/checkout/:checkoutId/cash', ({ request, params }) => {
+    const session = currentSession(request);
+    if (!session) return sessionExpired();
+    const state = stateOf(session);
+    const locked = lockedAfterPayment(state);
+    if (locked) return locked;
+    if (!state.checkout || state.checkout.data.checkout_id !== params.checkoutId) return notFound();
+    if (!state.checkout.data.payment_methods?.includes('cash')) {
+      return conflict('cash_unavailable', "This restaurant isn't accepting cash for this order.");
+    }
+    place(state, resolveMockScenario(request), true);
+    const placed = checkoutView(state)?.data as { order?: unknown };
+    return HttpResponse.json(
+      {
+        data: {
+          checkout_id: params.checkoutId,
+          status: 'placed',
+          order: placed.order,
+          payment_method: 'cash',
+        },
+      },
+      { status: 201, headers: NO_STORE },
     );
   }),
 
@@ -962,9 +999,13 @@ export const customerHandlers = [
           `<button type="submit" name="action" value="${value}">${label}</button>`,
       )
       .join('');
+    const open = attempt.outcome === null && attempt.status === 'awaiting_payment';
+    const body = open
+      ? `<form method="post">${buttons}</form>`
+      : '<p>This payment has ended. It can no longer be paid.</p>';
     return new HttpResponse(
       `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mock payment</title></head>` +
-        `<body><main><h1>Mock payment</h1><form method="post">${buttons}</form></main></body></html>`,
+        `<body><main><h1>Mock payment</h1>${body}</main></body></html>`,
       { headers: { 'Content-Type': 'text/html; charset=utf-8', ...NO_STORE } },
     );
   }),
@@ -972,6 +1013,10 @@ export const customerHandlers = [
   http.post('*/mock-gateway/:attemptId', async ({ request, params }) => {
     const attempt = attemptsById.get(String(params.attemptId));
     if (!attempt) return notFound();
+    // Like the stand-in (MN-2): a payment with an outcome never takes another action.
+    if (attempt.outcome !== null || attempt.status !== 'awaiting_payment') {
+      return conflict('stand_in_payment_closed', 'This payment has ended.');
+    }
     const action = new URLSearchParams(await request.text()).get('action');
     if (action === 'pay' || action === 'pay_no_webhook') attempt.outcome = 'success';
     if (action === 'pay') {

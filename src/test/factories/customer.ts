@@ -40,6 +40,7 @@ type WireItem = {
   base_price: { amount_minor: number; currency: 'INR' };
   preparation_time_minutes: number | null;
   image_ref: string | null;
+  image: { url: string; width: number; height: number; content_type: string } | null;
 };
 
 function item(id: string, name: string, amountMinor: number, prep: number | null): WireItem {
@@ -49,6 +50,7 @@ function item(id: string, name: string, amountMinor: number, prep: number | null
     base_price: { amount_minor: amountMinor, currency: 'INR' },
     preparation_time_minutes: prep,
     image_ref: null,
+    image: null,
   };
 }
 
@@ -142,7 +144,14 @@ export function mockTaxMinor(subtotalMinor: number, rateBp: number): number {
   return Math.floor((subtotalMinor * rateBp + 5000) / 10000);
 }
 
-export type WireAttemptStatus = 'awaiting_payment' | 'paid' | 'failed' | 'abandoned';
+export type WireAttemptStatus =
+  | 'awaiting_payment'
+  | 'paid'
+  | 'failed'
+  | 'abandoned'
+  | 'held' // F-06 C3
+  | 'orphaned'
+  | 'closed_refunded';
 
 /** The payment summary of a `payment_started` checkout (S4, technical design §14). */
 export function buildPaymentSummary(statuses: WireAttemptStatus[], attemptsLimit = 5) {
@@ -167,6 +176,7 @@ export function buildCheckout({
   rateBp = MOCK_TAX_RATE_BP,
   attempts,
   outcome,
+  paymentMethods,
 }: {
   checkoutId?: string;
   name?: string;
@@ -180,6 +190,8 @@ export function buildCheckout({
   outcome?:
     | { status: 'placed'; orderRef: string; tokenNumber: string; placedAt: string }
     | { status: 'paid_not_placed' };
+  /** F-06: sent for an open checkout only where the restaurant accepts Cash. */
+  paymentMethods?: string[] | undefined;
 }) {
   const wireLines = lines.map((line) => ({
     name: line.dish.name,
@@ -210,6 +222,7 @@ export function buildCheckout({
         ],
         total: { amount_minor: subtotal + tax, currency: 'INR' as const },
       },
+      ...(paymentMethods ? { payment_methods: paymentMethods } : {}),
       ...(attempts ? { payment: buildPaymentSummary(attempts) } : {}),
       ...(outcome?.status === 'placed'
         ? {

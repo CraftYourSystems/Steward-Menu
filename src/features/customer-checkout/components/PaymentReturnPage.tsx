@@ -23,6 +23,7 @@ import { useCustomerRealtime } from '@/lib/realtime/use-customer-realtime';
 import { fetchCheckout, initiatePayment, releaseCheckout } from '../api';
 import {
   CANT_TAKE_ORDERS,
+  ON_HOLD,
   paymentProblemFor,
   rateLimitedMessage,
   type PaymentProblem,
@@ -41,6 +42,7 @@ export type PaymentNotice =
   | 'item_unavailable'
   | 'retry_limit'
   | 'configuration'
+  | 'on_hold'
   | { message: string };
 
 /**
@@ -93,9 +95,13 @@ export function PaymentReturnPage() {
   const current = checkout.data ?? null;
   const paying = current?.status === 'payment_started' ? current : null;
   const latest = paying?.payment?.latestStatus ?? null;
+  // F-06 C3: a held payment waits for staff; the page stops polling and says so.
+  const held = paying !== null && (paying.payment?.stateHint === 'on_hold' || latest === 'held');
   // A Paid attempt on a checkout still `payment_started` is mid-confirmation.
   const awaiting =
-    paying !== null && (latest === null || latest === 'awaiting_payment' || latest === 'paid');
+    paying !== null &&
+    !held &&
+    (latest === null || latest === 'awaiting_payment' || latest === 'paid');
 
   // Keep the session boundary's stage in step with the backend's outcome (S5), and
   // take a placed order to its order page (S6).
@@ -116,9 +122,12 @@ export function PaymentReturnPage() {
     awaiting,
     (state: CheckoutPaymentState) => {
       reportSessionWorking();
+      // F-06: a new state hint (e.g. confirming → confirming_long) changes the page
+      // even while the checkout and attempt statuses stay the same.
       if (
         state.status !== 'payment_started' ||
-        state.payment?.latestStatus !== 'awaiting_payment'
+        state.payment?.latestStatus !== 'awaiting_payment' ||
+        (state.payment?.stateHint ?? null) !== (paying?.payment?.stateHint ?? null)
       ) {
         refresh();
       }
@@ -144,6 +153,10 @@ export function PaymentReturnPage() {
         return;
       case 'still_confirming':
         setNotice('still_confirming');
+        refresh();
+        return;
+      case 'on_hold':
+        setNotice('on_hold');
         refresh();
         return;
       case 'gateway_unavailable':
@@ -219,6 +232,8 @@ export function PaymentReturnPage() {
         <PaymentState
           checkout={paying}
           awaiting={awaiting}
+          held={held || notice === 'on_hold'}
+          onRefresh={refresh}
           notice={notice}
           busy={busy}
           onRetry={() => retry.mutate(paying.checkoutId)}
@@ -265,13 +280,24 @@ function NoPayment({ base, reviewed }: { base: string; reviewed: boolean }) {
 type PaymentStateProps = {
   checkout: Checkout;
   awaiting: boolean;
+  held: boolean;
+  onRefresh: () => void;
   notice: PaymentNotice | null;
   busy: boolean;
   onRetry: () => void;
   onRelease: () => void;
 };
 
-function PaymentState({ checkout, awaiting, notice, busy, onRetry, onRelease }: PaymentStateProps) {
+function PaymentState({
+  checkout,
+  awaiting,
+  held,
+  onRefresh,
+  notice,
+  busy,
+  onRetry,
+  onRelease,
+}: PaymentStateProps) {
   const payment = checkout.payment;
   const attemptsLeft = payment ? payment.attemptsMade < payment.attemptsLimit : true;
   // The prototype's payment amount: a quiet label over the large total.
@@ -322,7 +348,60 @@ function PaymentState({ checkout, awaiting, notice, busy, onRetry, onRelease }: 
       />
     );
   }
+  if (held) {
+    // F-06 C3: never "charged" or "not charged"; staff resolve it with PhonePe.
+    return (
+      <StatePanel
+        role="alert"
+        title="Your payment needs a member of staff"
+        description={
+          <>
+            <p>{ON_HOLD}</p>
+            <p className="mt-3 text-sm text-text-muted">
+              Checkout reference{' '}
+              <span className="block font-mono text-xs break-all text-text">
+                {checkout.checkoutId}
+              </span>
+            </p>
+            {total}
+          </>
+        }
+        action={
+          <Button variant="secondary" disabled={busy} onClick={onRefresh}>
+            Check again
+          </Button>
+        }
+      />
+    );
+  }
+  const hint = checkout.payment?.stateHint ?? null;
+  if (awaiting && (hint === 'confirming_long' || hint === 'could_not_open')) {
+    // F-06 C4 / C6: no retry button until PhonePe settles the payment.
+    const long = hint === 'confirming_long';
+    return (
+      <div key={hint} className="space-y-4">
+        <StatePanel
+          role="status"
+          title={long ? 'This payment is taking longer than usual' : "We couldn't open PhonePe"}
+          description={
+            <>
+              <Spinner />
+              <p>
+                {long
+                  ? "Please don't pay again. A member of staff can help."
+                  : "You haven't been asked to pay yet. We're checking with PhonePe. This can take up to 15 minutes."}
+              </p>
+              {total}
+            </>
+          }
+        />
+        <NoticeMessage notice={notice} />
+      </div>
+    );
+  }
   if (awaiting) {
+    // F-06 MN-2: no action while an attempt blocks. Pay never replays its redirect and
+    // release is refused (Addendum p.22), so the page only updates by itself.
     const still = notice === 'still_confirming';
     return (
       // A key per state: React mounts fresh elements, so no button animates
@@ -342,10 +421,6 @@ function PaymentState({ checkout, awaiting, notice, busy, onRetry, onRelease }: 
               {total}
             </>
           }
-          action={actions(
-            <span key="retry">{retry('Go back to payment', 'secondary')}</span>,
-            <span key="review">{review('secondary')}</span>,
-          )}
         />
         <NoticeMessage notice={notice} />
       </div>

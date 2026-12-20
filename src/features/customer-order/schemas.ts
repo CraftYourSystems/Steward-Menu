@@ -39,6 +39,8 @@ export const CustomerOrderSchema = z
         total: MoneySchema,
       }),
       history: z.array(z.object({ state: z.enum(ORDER_STATUSES), occurred_at: z.iso.datetime() })),
+      // F-06: present only when the customer chose Cash.
+      payment_method: z.literal('cash').optional(),
     }),
   })
   .transform(({ data }) => ({
@@ -60,6 +62,7 @@ export const CustomerOrderSchema = z
       amountMinor: tax.amount.amount_minor,
     })),
     totalMinor: data.amounts.total.amount_minor,
+    cash: data.payment_method === 'cash',
     history: data.history.map((entry) => ({ state: entry.state, occurredAt: entry.occurred_at })),
   }));
 export type CustomerOrder = z.output<typeof CustomerOrderSchema>;

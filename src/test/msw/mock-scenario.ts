@@ -32,6 +32,10 @@ export const MOCK_SCENARIOS = [
   'payment_config_missing',
   /** Placement (S5): a dish became unavailable before the verified payment placed the order. */
   'paid_not_placed',
+  /** Review (F-06): the restaurant accepts Cash beside online payment. */
+  'cash_accepted',
+  /** Review (F-06): the restaurant accepts Cash only. */
+  'cash_only',
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 

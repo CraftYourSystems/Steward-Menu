@@ -2,6 +2,7 @@ import { customerGet, customerSend } from '@/lib/api/customer';
 import { ApiError } from '@/lib/api/errors';
 import type { RequestOptions } from '@/lib/api/request';
 import {
+  CashOrderSchema,
   CheckoutPaymentStateSchema,
   CheckoutSchema,
   PaymentRedirectSchema,
@@ -47,6 +48,14 @@ export function initiatePayment(checkoutId: string): Promise<{ redirectUrl: stri
     PaymentRedirectSchema,
     undefined,
   );
+}
+
+/**
+ * Cash (F-06): places the reviewed checkout's order at once, with no payment. A
+ * repeat after a lost answer is 409 `order_already_placed`, never a second order.
+ */
+export function chooseCash(checkoutId: string) {
+  return customerSend(checkoutPath(checkoutId, 'cash'), 'POST', CashOrderSchema, undefined);
 }
 
 /** Review / change order (S4): releases the checkout; the cart unlocks with its lines. */

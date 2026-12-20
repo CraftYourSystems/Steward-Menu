@@ -15,18 +15,19 @@ export function CartSummary({ cart, cartHref }: { cart: Cart; cartHref: string }
       aria-label="Your cart"
       className="sticky bottom-4 mt-8 flex items-center justify-between gap-4 rounded-3xl border border-brand-border bg-brand bg-gradient-brand px-5 py-4 text-text-inverse shadow-bar motion-safe:animate-bar-in"
     >
-      <p className="text-sm">
+      {/* Stacked on narrow phones, where one line would break wherever it ran out of room. */}
+      <p className="flex flex-col items-start gap-1 text-sm min-[390px]:block">
         <span className="rounded-full border border-glass-on-brand-border px-2 py-0.5 text-xs font-bold">
           {items}
         </span>
-        <span> · </span>
+        <span className="sr-only min-[390px]:not-sr-only"> · </span>
         <span className="text-lg font-bold tracking-tight">
           <Money amountMinor={cart.subtotalMinor} />
         </span>
       </p>
       <Link
         href={cartHref}
-        className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold after:absolute after:inset-0 after:rounded-3xl"
+        className="inline-flex min-h-10 shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap after:absolute after:inset-0 after:rounded-3xl"
       >
         View cart
         <span aria-hidden="true">→</span>
