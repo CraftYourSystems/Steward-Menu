@@ -4,58 +4,72 @@
 /*
  * Semantic tokens. Tailwind's default palette is removed so that generic
  * colours (bg-blue-500, text-gray-700, …) do not exist as accidental choices.
- * Values follow the locked prototype's semantic layer (`--color-*` in its
- * tokens.css); see tokens.css for where accessibility overrides a value.
  */
 @theme {
   --color-*: initial;
 
-  --color-brand: var(--steward-teal);
-  --color-brand-contrast: var(--steward-white);
-  --color-brand-surface: var(--steward-teal-10);
-  --color-brand-subtle: var(--steward-teal-20);
-  --color-brand-border: var(--steward-teal-40);
-  --color-accent: var(--steward-mist);
-
-  --color-background: var(--steward-gray-10);
+  --color-background: var(--steward-sand);
   --color-surface: var(--steward-white);
-  --color-surface-muted: var(--steward-gray-10);
+  /* Grouped areas inside a white surface. */
+  --color-surface-muted: var(--steward-neutral-50);
+  --color-skeleton: var(--steward-neutral-200);
+  --color-scrim: var(--steward-scrim);
 
-  --color-text: var(--steward-ink);
-  --color-text-muted: var(--steward-gray-80);
+  --color-text: var(--steward-brown);
+  --color-text-muted: var(--steward-neutral-600);
   --color-text-inverse: var(--steward-white);
+  --color-link: var(--steward-coral-deep);
 
-  --color-border: var(--steward-gray-20);
-  --color-border-strong: var(--steward-gray-60);
+  --color-brand: var(--steward-cocoa);
+  --color-brand-hover: var(--steward-cocoa-light);
+  --color-brand-contrast: var(--steward-white);
 
-  --color-focus: var(--steward-blue);
+  --color-nav: var(--steward-cocoa);
+  --color-nav-hover: var(--steward-cocoa-light);
+  --color-nav-text: var(--steward-sand);
+  --color-nav-muted: var(--steward-nav-muted);
 
-  /* The prototype's "confirmation" is Royal Blue: payment actions. */
-  --color-confirmation: var(--steward-blue);
-  --color-confirmation-subtle: var(--steward-blue-10);
+  /* The main action: a Coral fill with a dark label, once per screen area. */
+  --color-action: var(--steward-coral);
+  --color-action-hover: var(--steward-coral-light);
+  --color-action-contrast: var(--steward-brown);
+
+  /* Same value as brand today, but free to change on its own. */
+  --color-payment: var(--steward-cocoa);
+  --color-payment-hover: var(--steward-cocoa-light);
+  --color-payment-contrast: var(--steward-white);
+
+  --color-accent: var(--steward-peach);
+  --color-accent-subtle: var(--steward-peach-10);
+
+  --color-border: var(--steward-neutral-200);
+  --color-border-control: var(--steward-neutral-400);
+
+  /* `focus-inverse` is for controls on Cocoa, where the Cocoa ring vanishes. */
+  --color-focus: var(--steward-cocoa);
+  --color-focus-inverse: var(--steward-peach);
+
+  --color-disabled: var(--steward-sand);
+  --color-disabled-text: var(--steward-neutral-400);
+
+  --color-success: var(--steward-success-700);
+  --color-success-subtle: var(--steward-success-50);
   --color-warning: var(--steward-warning-700);
   --color-warning-subtle: var(--steward-warning-50);
   --color-danger: var(--steward-danger-700);
+  --color-danger-hover: var(--steward-danger-800);
   --color-danger-subtle: var(--steward-danger-50);
-
-  --color-glass: var(--steward-glass);
-  --color-glass-border: var(--steward-glass-border);
-  --color-glass-on-brand: var(--steward-glass-on-brand);
-  --color-glass-on-brand-border: var(--steward-glass-on-brand-border);
+  --color-info: var(--steward-info-700);
+  --color-info-subtle: var(--steward-info-50);
 
   --shadow-xs: var(--steward-shadow-xs);
   --shadow-sm: var(--steward-shadow-sm);
   --shadow-md: var(--steward-shadow-md);
-  --shadow-glass: var(--steward-shadow-glass);
-  --shadow-brand: var(--steward-shadow-brand);
-  --shadow-confirm: var(--steward-shadow-confirm);
-  --shadow-bar: var(--steward-shadow-bar);
-  --shadow-ring-brand: var(--steward-shadow-ring-brand);
 
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-dm-serif), ui-serif, serif;
 
-  /* The prototype's letter spacing scale. */
+  /* Letter spacing. */
   --tracking-tight: -0.02em;
   --tracking-eyebrow: 0.12em;
 
@@ -84,19 +98,6 @@
       transform: scale(0.7);
     }
   }
-}
-
-/* Prototype gradients, as utilities so components never hold raw values. */
-@utility bg-gradient-brand {
-  background-image: var(--steward-gradient-brand);
-}
-
-@utility bg-gradient-confirm {
-  background-image: var(--steward-gradient-confirm);
-}
-
-@utility bg-gradient-card {
-  background-image: var(--steward-gradient-card);
 }
 
 @layer base {

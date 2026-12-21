@@ -77,7 +77,7 @@ export function CustomerMenuPage() {
       // The count sits under the button: the control stays narrow and the button never moves.
       <div className="flex flex-col-reverse items-end gap-1">
         {count > 0 ? (
-          <span className="rounded-full bg-brand-surface px-2 text-xs leading-4 font-semibold whitespace-nowrap text-brand tabular-nums">
+          <span className="rounded-full bg-accent px-2 text-xs leading-4 font-semibold whitespace-nowrap text-brand tabular-nums">
             {count} in cart
           </span>
         ) : null}
@@ -108,8 +108,8 @@ export function CustomerMenuPage() {
           <label htmlFor="menu-search" className="sr-only">
             Search dishes
           </label>
-          {/* The prototype's glass capsule; the focus outline moves to the capsule. */}
-          <div className="flex items-center gap-3 rounded-3xl border border-glass-border bg-surface px-4 py-3 shadow-glass focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+          {/* The focus outline moves from the input to the capsule. */}
+          <div className="flex items-center gap-3 rounded-3xl border border-border-control bg-surface px-4 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
             <SearchIcon />
             <input
               id="menu-search"

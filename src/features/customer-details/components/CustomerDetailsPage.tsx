@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageTitleBar } from '@/components/ui/PageTitleBar';
@@ -115,25 +116,19 @@ function DetailsForm({ saved }: { saved: CustomerDetails }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {problem?.kind === 'rate_limited' ? (
-        <p
-          role="alert"
-          className="rounded-2xl border border-danger bg-danger-subtle px-4 py-3 text-sm"
-        >
+        <Alert role="alert" tone="danger">
           {problem.retryAfterSeconds
             ? `Too many attempts. Please wait ${problem.retryAfterSeconds} seconds and try again.`
             : 'Too many attempts. Please wait a moment and try again.'}
-        </p>
+        </Alert>
       ) : null}
       {problem?.kind === 'error' ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-danger bg-danger-subtle px-4 py-3 text-sm"
-        >
+        <Alert role="alert" tone="danger">
           <p>{problem.message}</p>
           {problem.requestId ? (
             <p className="mt-1 font-mono text-xs text-text-muted">Reference: {problem.requestId}</p>
           ) : null}
-        </div>
+        </Alert>
       ) : null}
 
       <div className="space-y-5 rounded-3xl bg-surface p-5 shadow-sm">
@@ -159,7 +154,7 @@ function DetailsForm({ saved }: { saved: CustomerDetails }) {
       </div>
 
       <StickyFooter>
-        <Button type="submit" disabled={save.isPending} className="w-full">
+        <Button type="submit" disabled={save.isPending} pending={save.isPending} className="w-full">
           {save.isPending ? 'Saving…' : 'Continue to review'}
         </Button>
       </StickyFooter>
@@ -203,7 +198,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`min-h-12 w-full rounded-xl border-[1.5px] bg-surface px-4 text-base text-text focus:border-brand focus:shadow-ring-brand ${error ? 'border-danger' : 'border-border-strong'}`}
+        className={`min-h-12 w-full rounded-xl border-[1.5px] bg-surface px-4 text-base text-text focus:border-brand ${error ? 'border-danger' : 'border-border-control'}`}
       />
       {hint ? (
         <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed text-text-muted">
