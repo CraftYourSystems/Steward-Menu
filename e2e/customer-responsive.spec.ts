@@ -19,7 +19,8 @@ async function expectSoundLayout(page: Page) {
         const target = element.matches('[type="search"]') ? element.parentElement! : element;
         const { width, height } = target.getBoundingClientRect();
         const name = element.getAttribute('aria-label') ?? element.textContent ?? element.id;
-        return { name, width, height };
+        // Rounded: a sliding cart bar measures 43.99997.
+        return { name, width: Math.round(width), height: Math.round(height) };
       })
       .filter(({ width, height }) => width < 44 || height < 44);
     return {

@@ -197,7 +197,7 @@ function OrderView({
     <article aria-labelledby="order-title" className="space-y-4">
       <RestaurantHeader restaurantName={order.restaurantName} tableNumber={order.tableNumber} />
 
-      <section className="rounded-3xl bg-brand p-6 text-text-inverse">
+      <section className="rounded-3xl bg-brand p-5 text-text-inverse">
         <h2 id="order-title" className="text-xs font-semibold tracking-[0.04em] uppercase">
           Your order
         </h2>
@@ -217,7 +217,7 @@ function OrderView({
         </div>
       </section>
 
-      <section aria-labelledby="status-title" className="rounded-3xl bg-surface p-6 shadow-sm">
+      <section aria-labelledby="status-title" className="rounded-3xl bg-surface p-5 shadow-sm">
         <h2 id="status-title" className="text-base font-bold tracking-tight text-text">
           Order status
         </h2>

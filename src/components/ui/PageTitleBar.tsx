@@ -15,7 +15,7 @@ export function PageTitleBar({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-5 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
+    <div className="mb-5 grid min-h-11 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
       {back ? (
         <Link
           href={back.href}
