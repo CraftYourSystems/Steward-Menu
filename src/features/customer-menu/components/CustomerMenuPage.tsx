@@ -46,12 +46,15 @@ export function CustomerMenuPage() {
   const pressedByKeyboard = useRef<HTMLButtonElement | null>(null);
 
   // Disabling a button while its add is sent drops keyboard focus. Give it back, unless the
-  // customer has moved on; focusing also scrolls the button clear of the cart bar.
+  // customer has moved on; focusing also scrolls the button clear of the cart bar. An answer
+  // within one frame never drops the focus, so then only the scroll is left to do.
   useEffect(() => {
     if (changes.isPending) return;
     const button = pressedByKeyboard.current;
     pressedByKeyboard.current = null;
-    if (button && document.activeElement === document.body) button.focus();
+    if (!button) return;
+    if (document.activeElement === document.body) button.focus();
+    else if (document.activeElement === button) button.scrollIntoView({ block: 'nearest' });
   }, [changes.isPending]);
 
   if (menu.isPending || isUnauthorized(menu.error)) return <MenuLoading />;

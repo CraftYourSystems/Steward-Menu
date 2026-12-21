@@ -11,6 +11,7 @@ import { resetNavigation } from './next-navigation';
 vi.mock('next/navigation', async () => (await import('./next-navigation')).nextNavigationMock);
 
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
 
 beforeAll(() => mswServer.listen({ onUnhandledRequest: 'error' }));
 // jsdom has no backend socket: every page gets an inert one unless a test drives its own.

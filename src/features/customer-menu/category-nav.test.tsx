@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCustomerMenu } from '@/test/factories/customer';
 import { reportInView } from '@/test/fake-intersection-observer';
 import { useCookielessMockDevice } from '@/test/msw/handlers/customer';
@@ -13,7 +13,6 @@ import { renderCustomerPage } from '@/test/render-customer';
 
 beforeEach(() => {
   useCookielessMockDevice();
-  Element.prototype.scrollIntoView = vi.fn();
 });
 
 const chips = () => screen.findByRole('navigation', { name: 'Menu categories' });
