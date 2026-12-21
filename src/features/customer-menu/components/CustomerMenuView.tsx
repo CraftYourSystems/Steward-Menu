@@ -45,7 +45,7 @@ export function CustomerMenuView({
   return (
     <div className="space-y-8">
       {sections.map((section) => (
-        // The prototype's full-width rows: the section cancels `<main>`'s side padding.
+        // Full-width rows: the section cancels `<main>`'s side padding.
         <section
           key={section.key}
           aria-labelledby={`menu-section-${section.key}`}

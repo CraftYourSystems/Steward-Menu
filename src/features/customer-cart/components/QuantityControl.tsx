@@ -20,7 +20,7 @@ export function QuantityControl({
   onDecrease: () => void;
   onIncrease: () => void;
 }) {
-  // The prototype's quantity control: one Teal-outlined group, − and a filled +.
+  // One outlined group: − and a filled +.
   return (
     <div
       role="group"
@@ -29,7 +29,7 @@ export function QuantityControl({
     >
       <button
         type="button"
-        className="flex size-9 items-center justify-center rounded-l-[10.5px] text-lg font-bold text-brand hover:bg-brand-surface disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex size-9 items-center justify-center rounded-l-[10.5px] text-lg font-bold text-brand not-disabled:hover:bg-accent-subtle disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text"
         aria-label={`Decrease ${name}`}
         disabled={disabled}
         onClick={onDecrease}
@@ -45,7 +45,7 @@ export function QuantityControl({
       </span>
       <button
         type="button"
-        className="flex size-9 items-center justify-center rounded-r-[10.5px] bg-brand text-lg font-bold text-brand-contrast disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex size-9 items-center justify-center rounded-r-[10.5px] bg-brand text-lg font-bold text-brand-contrast not-disabled:hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text"
         aria-label={`Increase ${name}`}
         disabled={disabled || !canIncrease || quantity >= CART_LINE_MAX_QUANTITY}
         onClick={onIncrease}

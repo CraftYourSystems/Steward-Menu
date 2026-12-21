@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 /**
- * The prototype's top bar: a round back button, the page title in the middle.
+ * A page's title bar: a round back button, the page title in the middle.
  * The back control stays a link with a spoken name ("Back to menu").
  */
 export function PageTitleBar({
@@ -20,7 +20,7 @@ export function PageTitleBar({
         <Link
           href={back.href}
           aria-label={back.label}
-          className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-text shadow-xs transition-transform hover:bg-brand-surface motion-safe:active:scale-90"
+          className="flex size-10 items-center justify-center rounded-full border border-border-control bg-surface text-text shadow-xs transition-transform hover:bg-accent-subtle motion-safe:active:scale-90"
         >
           <span aria-hidden="true">←</span>
         </Link>

@@ -197,8 +197,7 @@ function OrderView({
     <article aria-labelledby="order-title" className="space-y-4">
       <RestaurantHeader restaurantName={order.restaurantName} tableNumber={order.tableNumber} />
 
-      {/* The prototype's order header card. */}
-      <section className="rounded-3xl bg-brand bg-gradient-card p-6 text-text-inverse shadow-brand">
+      <section className="rounded-3xl bg-brand p-6 text-text-inverse">
         <h2 id="order-title" className="text-xs font-semibold tracking-[0.04em] uppercase">
           Your order
         </h2>
@@ -266,7 +265,7 @@ function OrderView({
 
         <section
           aria-labelledby="amounts-title"
-          className="mt-2 border-t border-dashed border-border-strong pt-4"
+          className="mt-2 border-t border-dashed border-border-control pt-4"
         >
           <h2 id="amounts-title" className="sr-only">
             Amounts
@@ -313,7 +312,7 @@ function Step({
   const done = statusRank(state) <= statusRank(current);
   const isCurrent = state === current;
   const isLast = statusRank(state) === ORDER_STATUSES.length - 1;
-  // The prototype's timeline: ✓ for reached steps, a pulsing dot for the one in
+  // The timeline: ✓ for reached steps, a pulsing dot for the one in
   // progress, a line down to the next step.
   const inProgress = isCurrent && !isLast;
   return (
@@ -378,7 +377,7 @@ function LiveIndicator({
         <span className="inline-flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className={`size-1.5 rounded-full ${realtime.status === 'live' ? 'bg-brand motion-safe:animate-step-pulse' : 'bg-border-strong'}`}
+            className={`size-1.5 rounded-full ${realtime.status === 'live' ? 'bg-success motion-safe:animate-step-pulse' : 'bg-border-control'}`}
           />
           {label}
         </span>

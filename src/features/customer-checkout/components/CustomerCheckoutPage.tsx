@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Money } from '@/components/ui/Money';
@@ -249,7 +250,11 @@ export function CustomerCheckoutPage() {
           title="Ready to review?"
           description="We'll check your cart and calculate the total, including tax."
           action={
-            <Button disabled={review.isPending} onClick={() => review.mutate()}>
+            <Button
+              disabled={review.isPending}
+              pending={review.isPending}
+              onClick={() => review.mutate()}
+            >
               {review.isPending ? 'Reviewing…' : 'Review order'}
             </Button>
           }
@@ -283,12 +288,12 @@ function ReviewProblemNotice({ problem }: { problem: ReviewProblem | null }) {
   })();
   if (!message) return null;
   return (
-    <div role="alert" className="mb-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3">
+    <Alert role="alert" tone="danger" className="mb-4">
       <p className="text-sm text-text">{message}</p>
       {problem.kind === 'error' && problem.requestId ? (
         <p className="mt-1 font-mono text-xs text-text-muted">Reference: {problem.requestId}</p>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 
@@ -322,12 +327,12 @@ function PayProblemNotice({ problem }: { problem: PaymentProblem | null }) {
   })();
   if (!message) return null;
   return (
-    <div role="alert" className="mb-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3">
+    <Alert role="alert" tone="danger" className="mb-4">
       <p className="text-sm text-text">{message}</p>
       {problem.kind === 'error' && problem.requestId ? (
         <p className="mt-1 font-mono text-xs text-text-muted">Reference: {problem.requestId}</p>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 
@@ -353,7 +358,7 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
           </h3>
           <Link
             href={`${base}/details`}
-            className="inline-flex min-h-8 items-center rounded-full border-[1.5px] border-brand-border bg-brand-surface px-3 text-xs font-semibold text-brand hover:bg-brand-subtle"
+            className="inline-flex min-h-8 items-center rounded-full border-[1.5px] border-border-control bg-accent-subtle px-3 text-xs font-semibold text-brand hover:bg-accent"
           >
             Change
           </Link>
@@ -413,7 +418,7 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
               </dd>
             </div>
           ))}
-          <div className="flex justify-between border-t-[1.5px] border-dashed border-border-strong pt-4 text-xl font-bold tracking-tight">
+          <div className="flex justify-between border-t-[1.5px] border-dashed border-border-control pt-4 text-xl font-bold tracking-tight">
             <dt className="text-text">Total</dt>
             <dd className="text-text">
               <Money amountMinor={checkout.totalMinor} />
@@ -433,9 +438,10 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
           </dl>
           {online ? (
             <Button
-              variant="confirm"
+              variant="payment"
               className="w-full"
               disabled={pending !== null}
+              pending={pending === 'online'}
               onClick={() => onPay(checkout.checkoutId)}
             >
               {pending === 'online' ? 'Opening payment…' : cash ? 'Pay online' : 'Pay'}
@@ -444,9 +450,10 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
           {cash ? (
             <>
               <Button
-                variant={online ? 'secondary' : 'confirm'}
+                variant={online ? 'secondary' : 'payment'}
                 className={online ? 'mt-3 w-full' : 'w-full'}
                 disabled={pending !== null}
+                pending={pending === 'cash'}
                 aria-describedby="cash-hint"
                 onClick={() => onCash(checkout.checkoutId)}
               >

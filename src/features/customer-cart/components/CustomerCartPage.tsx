@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -47,15 +48,12 @@ export function CustomerCartPage() {
       />
 
       {availabilityChanged && hasUnavailable ? (
-        <div
-          role="alert"
-          className="mb-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3"
-        >
+        <Alert role="alert" tone="danger" className="mb-4">
           <p className="text-sm text-text">
             Some dishes in your cart are no longer available. Remove them, then review your order
             again.
           </p>
-        </div>
+        </Alert>
       ) : null}
 
       <CartProblemNotice problem={changes.problem} onDismiss={changes.clearProblem} />
@@ -246,7 +244,7 @@ function InstructionsForm({
         maxLength={SPECIAL_INSTRUCTIONS_MAX_LENGTH}
         rows={2}
         aria-describedby={`${id}-hint`}
-        className="w-full resize-none rounded-xl border-[1.5px] border-border-strong bg-surface px-4 py-3 text-base text-text focus:border-brand focus:shadow-ring-brand"
+        className="w-full resize-none rounded-xl border-[1.5px] border-border-control bg-surface px-4 py-3 text-base text-text focus:border-brand"
       />
       <p id={`${id}-hint`} className="mt-1 text-xs text-text-muted">
         For example &quot;no onion&quot;. Up to {SPECIAL_INSTRUCTIONS_MAX_LENGTH} characters; it

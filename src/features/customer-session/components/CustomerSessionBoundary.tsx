@@ -209,7 +209,7 @@ function SessionEndedNotice({ onDismiss }: { onDismiss: () => void }) {
     <section
       role="status"
       aria-labelledby="session-ended-title"
-      className="mb-6 rounded-3xl border border-brand-border bg-brand-surface px-5 py-4"
+      className="mb-6 rounded-3xl border border-border bg-surface px-5 py-4"
     >
       <h2 id="session-ended-title" className="text-sm font-bold text-text">
         Your session ended
