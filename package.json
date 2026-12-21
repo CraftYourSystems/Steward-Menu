@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:backend": "playwright test --config playwright.backend.config.ts",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
     "mock:api": "tsx src/test/mock-api/server.ts",
     "check:bundle": "node scripts/check-bundle.mjs"
   },

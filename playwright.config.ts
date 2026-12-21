@@ -20,7 +20,7 @@ const MOCK_API_URL = `http://localhost:${MOCK_API_PORT}`;
  */
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: 'real-backend/**',
+  testIgnore: ['real-backend/**', 'visual/**'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
