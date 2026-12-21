@@ -52,11 +52,10 @@
   --shadow-bar: var(--steward-shadow-bar);
   --shadow-ring-brand: var(--steward-shadow-ring-brand);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-expletus), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm-serif), ui-serif, serif;
 
   /* The prototype's letter spacing scale. */
-  --tracking-display: -0.03em;
   --tracking-tight: -0.02em;
   --tracking-eyebrow: 0.12em;
 

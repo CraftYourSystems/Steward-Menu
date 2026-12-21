@@ -1,16 +1,21 @@
 import type { Metadata } from 'next';
-import { Expletus_Sans, Inter } from 'next/font/google';
+import { DM_Serif_Display, Figtree } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { CustomerQueryProvider } from '@/features/customer-session/components/CustomerQueryProvider';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+/** The interface face, for all text and numbers. `latin-ext` carries the ₹ sign. */
+const figtree = Figtree({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-figtree',
+  display: 'swap',
+});
 
-/** Brand/display moments only — never the default application font. */
-const expletus = Expletus_Sans({
-  subsets: ['latin'],
-  weight: ['700'],
-  variable: '--font-expletus',
+/** The restaurant's name only. It has no ₹, no aligned digits and one weight. */
+const dmSerif = DM_Serif_Display({
+  subsets: ['latin', 'latin-ext'],
+  weight: '400',
+  variable: '--font-dm-serif',
   display: 'swap',
 });
 
@@ -26,7 +31,7 @@ export const metadata: Metadata = {
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${expletus.variable}`}>
+    <html lang="en-IN" className={`${figtree.variable} ${dmSerif.variable}`}>
       <body className="bg-background font-sans text-text antialiased">
         <CustomerQueryProvider>
           <main className="mx-auto min-h-dvh w-full max-w-xl px-5 py-6">{children}</main>

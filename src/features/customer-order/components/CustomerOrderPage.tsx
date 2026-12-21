@@ -206,7 +206,7 @@ function OrderView({
           <div>
             <p className="text-sm">Your token</p>
             <p
-              className="mt-1 font-display text-5xl leading-none font-bold tabular-nums"
+              className="mt-1 text-5xl leading-none font-bold tabular-nums"
               aria-label={`Token ${order.tokenNumber}`}
             >
               {order.tokenNumber}
@@ -248,7 +248,8 @@ function OrderView({
             <li key={index} className="flex items-start justify-between gap-4 py-3 text-sm">
               <div className="min-w-0">
                 <p className="font-medium break-words text-text">
-                  <span className="font-bold text-brand">{item.quantity} ×</span> {item.name}
+                  <span className="font-bold text-brand tabular-nums">{item.quantity} ×</span>{' '}
+                  {item.name}
                 </p>
                 {item.specialInstructions ? (
                   <p className="mt-0.5 text-xs break-words text-text-muted italic">

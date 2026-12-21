@@ -21,7 +21,7 @@ export function RestaurantHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="font-display text-2xl leading-[1.1] font-bold tracking-display break-words text-text">
+        <h1 className="font-display text-2xl leading-[1.1] break-words text-text">
           {restaurantName}
         </h1>
       </div>

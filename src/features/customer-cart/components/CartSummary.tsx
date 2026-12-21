@@ -17,7 +17,7 @@ export function CartSummary({ cart, cartHref }: { cart: Cart; cartHref: string }
     >
       {/* Stacked on narrow phones, where one line would break wherever it ran out of room. */}
       <p className="flex flex-col items-start gap-1 text-sm min-[390px]:block">
-        <span className="rounded-full border border-glass-on-brand-border px-2 py-0.5 text-xs font-bold">
+        <span className="rounded-full border border-glass-on-brand-border px-2 py-0.5 text-xs font-bold tabular-nums">
           {items}
         </span>
         <span className="sr-only min-[390px]:not-sr-only"> · </span>

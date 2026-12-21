@@ -377,7 +377,8 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
             <li key={index} className="flex items-start justify-between gap-4 py-3 text-sm">
               <div className="min-w-0">
                 <p className="font-medium break-words text-text">
-                  <span className="font-bold text-brand">{line.quantity} ×</span> {line.name}
+                  <span className="font-bold text-brand tabular-nums">{line.quantity} ×</span>{' '}
+                  {line.name}
                 </p>
                 <p className="mt-0.5 text-xs text-text-muted">
                   <Money amountMinor={line.unitPriceMinor} /> each
