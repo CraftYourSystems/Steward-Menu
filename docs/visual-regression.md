@@ -18,7 +18,6 @@ Menu, cart, details, checkout (online and Cash), payment return and order status
 
 Known problems that the first images show on purpose:
 
-- With Cash offered, the payment buttons cover the total on phones and in landscape until the customer scrolls.
 - Wide screens show a narrow centred column.
 - Some touch targets are small.
 

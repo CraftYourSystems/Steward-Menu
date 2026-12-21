@@ -423,6 +423,13 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
 
       {checkout.status === 'open' ? (
         <StickyFooter>
+          {/* Repeats the Amounts card's Total, so it is in view when the order is long. */}
+          <dl className="mb-3 flex justify-between text-xl font-bold tracking-tight text-text">
+            <dt>Total</dt>
+            <dd>
+              <Money amountMinor={checkout.totalMinor} />
+            </dd>
+          </dl>
           {online ? (
             <Button
               variant="confirm"
