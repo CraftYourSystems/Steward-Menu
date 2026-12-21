@@ -25,7 +25,7 @@ export function StatePanel({
   return (
     <section role={role} className={`rounded-3xl border px-6 py-10 text-center ${toneClasses}`}>
       <Heading
-        className={`font-display text-xl leading-tight font-bold tracking-tight ${tone === 'danger' ? 'text-danger' : 'text-text'}`}
+        className={`text-xl leading-tight font-bold tracking-tight ${tone === 'danger' ? 'text-danger' : 'text-text'}`}
       >
         {title}
       </Heading>
