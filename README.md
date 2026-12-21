@@ -44,6 +44,7 @@ Ports used by this app (chosen so it runs next to Steward-Frontend on 3000/3100/
 | `3300` | `pnpm dev`                            |
 | `3310` | `pnpm test:e2e` (production build)    |
 | `3320` | `pnpm test:e2e:backend`               |
+| `3330` | `pnpm test:visual` (in a container)   |
 | `8788` | `pnpm mock:api` (standalone mock API) |
 
 ```bash
@@ -97,6 +98,7 @@ The mock serves the same customer contract with MSW handlers (`src/test/msw/hand
 | Unit and component tests      | `pnpm test`                         |
 | E2E against the mock API      | `pnpm test:e2e`                     |
 | E2E against a running FastAPI | `pnpm test:e2e:backend`             |
+| Visual regression             | see `docs/visual-regression.md`     |
 | Production build              | `pnpm build`                        |
 | No test code in the build     | `pnpm check:bundle` (after a build) |
 

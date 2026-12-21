@@ -63,3 +63,36 @@ jobs:
           name: playwright-results
           path: test-results/
           retention-days: 7
+
+  visual:
+    name: Visual regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Pinned, so a runner image update never changes how text renders. The baselines
+    # were made in this image, and it brings the matching Chromium. Its version must
+    # equal @playwright/test's: update both together (docs/visual-regression.md).
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Compares only. It never writes a baseline: a missing or different one fails.
+      - run: pnpm test:visual
+
+      # The report shows expected, actual and difference side by side.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
