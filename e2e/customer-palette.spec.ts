@@ -8,14 +8,14 @@ const PEACH = 'rgb(232, 185, 140)';
 test('focus is Cocoa on light surfaces and Peach inside the Cocoa cart bar', async ({ page }) => {
   await page.goto(`/t/${MOCK_QR.table1}`);
   const add = page.getByRole('button', { name: /^Add / }).first();
-  await add.click();
-  const cart = page.getByRole('region', { name: 'Your cart' });
-  await expect(cart).toHaveCSS('background-color', COCOA);
-
-  await page.keyboard.press('Shift+Tab');
+  await page.getByRole('searchbox').focus();
   await page.keyboard.press('Tab');
   await expect(add).toBeFocused();
   await expect(add).toHaveCSS('outline', `${COCOA} solid 2px`);
+
+  await add.click();
+  const cart = page.getByRole('region', { name: 'Your cart' });
+  await expect(cart).toHaveCSS('background-color', COCOA);
 
   const link = cart.getByRole('link', { name: /View cart/ });
   await link.focus();
