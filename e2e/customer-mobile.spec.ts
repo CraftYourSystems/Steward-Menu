@@ -168,26 +168,22 @@ const overlap = (a: Box, b: Box) =>
   b.top < a.bottom - 0.5;
 
 /** The layout promises, checked on rendered geometry (rows with and without images). */
-function expectConsistentRows(
-  rows: RowGeometry[],
-  viewportWidth: number,
-  { shortNames = true } = {},
-) {
+function expectConsistentRows(rows: RowGeometry[], { shortNames = true } = {}) {
   expect(rows).toHaveLength(3);
   expect(rows.filter((r) => r.imageBox)).toHaveLength(2);
   const first = rows[0] as RowGeometry;
-  const thumbnailSize = viewportWidth < 360 ? 64 : 80;
-  const thumbnailRights = rows.flatMap((r) => (r.imageBox ? [r.imageBox.right] : []));
-  for (const right of thumbnailRights) expect(right).toBeCloseTo(thumbnailRights[0] as number, 0);
-  // An image costs a row at most the difference between the thumbnail and two lines of text.
-  const heights = rows.map((r) => height(r.row));
-  if (shortNames) expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(24.5);
   for (const r of rows) {
-    // Add sits at the far right (inside the row's padding) and at the top of every row.
+    // Add fills the 112px column at the far right (inside the row's padding) of every row.
     expect(r.addBox.right).toBeCloseTo(first.addBox.right, 0);
-    expect(r.addBox.right - r.addBox.left).toBeCloseTo(first.addBox.right - first.addBox.left, 0);
+    expect(r.addBox.right - r.addBox.left).toBeCloseTo(112, 0);
+    expect(height(r.addBox)).toBeGreaterThanOrEqual(44);
     expect(r.row.right - r.addBox.right).toBeCloseTo(20, 0);
-    expect(r.addBox.top).toBeCloseTo(r.nameBox.top, 0);
+    // At the top of a row without a photo, and right under the photo otherwise.
+    expect(r.addBox.top).toBeCloseTo(r.imageBox ? r.imageBox.bottom + 8 : r.nameBox.top, 0);
+    // The photo and Add set the height of a row with a photo, unless its name is long.
+    if (shortNames && r.imageBox) {
+      expect(Math.abs(height(r.row) - (20 + 84 + 8 + 44 + 20))).toBeLessThan(1.5); // 1px divider
+    }
     // Name, time and price share one left edge, and the price sits right under the text above.
     expect(r.nameBox.left).toBeCloseTo(first.nameBox.left, 0);
     expect(r.priceBox.left).toBeCloseTo(first.nameBox.left, 0);
@@ -197,11 +193,12 @@ function expectConsistentRows(
     // Readable: short names and every price stay on one line; long names wrap instead.
     if (shortNames) expect(height(r.nameBox)).toBeLessThanOrEqual(24.5);
     expect(height(r.priceBox)).toBeLessThanOrEqual(24.5);
-    // The thumbnail is a fixed square showing the whole image, left of the cart control.
+    // The photo is 112 × 84 at every width, cropped to fill its box, above the cart control.
     if (r.imageBox) {
-      expect(r.imageBox.right - r.imageBox.left).toBeCloseTo(thumbnailSize, 0);
-      expect(height(r.imageBox)).toBeCloseTo(thumbnailSize, 0);
-      expect(r.imageBox.fit).toBe('contain');
+      expect(r.imageBox.right).toBeCloseTo(r.addBox.right, 0);
+      expect(r.imageBox.right - r.imageBox.left).toBeCloseTo(112, 0);
+      expect(height(r.imageBox)).toBeCloseTo(84, 0);
+      expect(r.imageBox.fit).toBe('cover');
     }
     // Nothing collides, and nothing is clipped by the row.
     const boxes = [r.nameBox, r.timeBox, r.priceBox, r.addBox, r.badgeBox, r.imageBox].filter(
@@ -217,7 +214,7 @@ function expectConsistentRows(
 
 test('Add stays at the far right of every row, with or without an image', async ({ page }) => {
   await serveMenuWithImages(page);
-  expectConsistentRows(await measureRows(page), page.viewportSize()?.width ?? 0);
+  expectConsistentRows(await measureRows(page));
   await expectFitsViewport(page);
 });
 
@@ -230,7 +227,7 @@ test('the layout holds on a 320 px screen with dishes in the cart', async ({ pag
   await page.getByRole('button', { name: 'Add Paneer Tikka' }).click();
   await expect(page.getByText('1 in cart')).toHaveCount(2);
   const after = await measureRows(page);
-  expectConsistentRows(after, 320);
+  expectConsistentRows(after);
   expect(after.filter((r) => r.badgeBox)).toHaveLength(2);
   // The count appears without moving anything: no row grows under the customer's finger.
   after.forEach((r, i) =>
@@ -298,7 +295,7 @@ for (const width of [390, 360, 320]) {
 
       const rows = await measureRows(page);
       expect(rows.map((r) => r.name)).toEqual(names);
-      expectConsistentRows(rows, width, { shortNames: false });
+      expectConsistentRows(rows, { shortNames: false });
       // No text spills out of its own box (an unbroken word would).
       const spilling = await page
         .getByRole('listitem')
@@ -400,6 +397,15 @@ for (const width of [320, 360, 390]) {
   });
 }
 
+/** The category chips are between the search field and the first dish. */
+async function tabPastCategories(page: Page) {
+  const chips = page.getByRole('navigation', { name: 'Menu categories' }).getByRole('link');
+  for (const chip of await chips.all()) {
+    await page.keyboard.press('Tab');
+    await expect(chip).toBeFocused();
+  }
+}
+
 /** Whether the bar covers any part of the element. */
 async function underBar(page: Page, name: string) {
   await barSettled(page);
@@ -426,6 +432,7 @@ test('the floating cart bar never traps a row or a focused button behind it at 3
   expect(names).toHaveLength(8);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole('searchbox').focus();
+  await tabPastCategories(page);
   for (const name of names) {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
@@ -479,7 +486,7 @@ async function addedLines(page: Page, act: () => Promise<void>) {
   ]);
 }
 
-/** Every control still lines up, images stay contained and nothing scrolls sideways. */
+/** Every control still lines up, photos keep filling their box and nothing scrolls sideways. */
 async function expectLayoutIntact(page: Page) {
   const rights = await page
     .getByRole('listitem')
@@ -489,7 +496,7 @@ async function expectLayoutIntact(page: Page) {
   const fits = await page
     .getByRole('img', { name: /^Photo of/ })
     .evaluateAll((all) => all.map((img) => getComputedStyle(img).objectFit));
-  expect(new Set(fits)).toEqual(new Set(['contain']));
+  expect(new Set(fits)).toEqual(new Set(['cover']));
   await expectFitsViewport(page);
 }
 
@@ -564,6 +571,7 @@ test('a finished add does not pull focus back from where the customer went', asy
 async function tabToAdd(page: Page) {
   const { add, park, errors } = await parkAddAtBottom(page, 320);
   await page.getByRole('searchbox').focus();
+  await tabPastCategories(page);
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('Tab'); // the third dish
   await expect(add).toBeFocused();
   await park();

@@ -144,12 +144,12 @@ function CartLineRow({
     <li className="py-5" aria-label={label}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold break-words text-text">{line.name}</p>
-          <p className="mt-0.5 text-xs text-text-muted">
+          <p className="font-bold tracking-tight break-words text-text">{line.name}</p>
+          <p className="mt-0.5 text-sm text-text-muted">
             <Money amountMinor={line.unitPriceMinor} /> each
           </p>
           {line.specialInstructions && !editing ? (
-            <p className="mt-1 text-xs break-words text-text-muted italic">
+            <p className="mt-1 text-sm break-words text-text-muted italic">
               Note: {line.specialInstructions}
             </p>
           ) : null}
@@ -160,7 +160,7 @@ function CartLineRow({
           )}
         </div>
         <p
-          className={`shrink-0 text-sm font-bold ${line.available ? 'text-text' : 'text-text-muted line-through'}`}
+          className={`shrink-0 font-bold ${line.available ? 'text-text' : 'text-text-muted line-through'}`}
         >
           <span className="sr-only">{line.available ? 'Line total ' : 'Not included: '}</span>
           <Money amountMinor={line.lineTotalMinor} />
@@ -187,11 +187,13 @@ function CartLineRow({
           onDecrease={() => (line.quantity > 1 ? onSetQuantity(line.quantity - 1) : onRemove())}
           onIncrease={() => onSetQuantity(line.quantity + 1)}
         />
-        <div className="flex gap-2">
+        {/* Pulled right, so the last label lines up with the line total. */}
+        <div className="-mr-2 flex">
           {editing ? null : (
             <Button
-              variant="soft"
+              variant="link"
               size="sm"
+              className="px-2"
               aria-label={`${line.specialInstructions ? 'Edit' : 'Add'} instructions for ${label}`}
               disabled={disabled}
               onClick={() => setEditing(true)}
@@ -200,8 +202,9 @@ function CartLineRow({
             </Button>
           )}
           <Button
-            variant="secondary"
+            variant="link"
             size="sm"
+            className="px-2"
             aria-label={`Remove ${label}`}
             disabled={disabled}
             onClick={onRemove}

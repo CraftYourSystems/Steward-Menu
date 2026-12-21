@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -111,11 +111,19 @@ function DetailsForm({ saved }: { saved: CustomerDetails }) {
     save.mutate();
   };
 
+  // The errors come from the server, so the form is not rebuilt: take the customer to the first one.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (problem?.kind === 'fields') {
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [problem]);
+
   const fieldError = (field: 'name' | 'mobile') =>
     problem?.kind === 'fields' ? problem.fields[field] : undefined;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <form ref={form} onSubmit={onSubmit} noValidate className="space-y-5">
       {problem?.kind === 'rate_limited' ? (
         <Alert role="alert" tone="danger">
           {problem.retryAfterSeconds

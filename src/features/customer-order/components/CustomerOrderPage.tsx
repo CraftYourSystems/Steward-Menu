@@ -270,7 +270,7 @@ function OrderView({
           <h2 id="amounts-title" className="sr-only">
             Amounts
           </h2>
-          <dl className="space-y-2 text-xs">
+          <dl className="space-y-2 text-sm">
             <div className="flex justify-between text-text-muted">
               <dt>Subtotal</dt>
               <dd>
@@ -285,7 +285,7 @@ function OrderView({
                 </dd>
               </div>
             ))}
-            <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-text">
+            <div className="flex justify-between border-t border-border pt-2 text-base font-bold text-text">
               {/* Steward never learns whether cash was paid. */}
               <dt>{order.cash ? 'Total' : 'Total paid'}</dt>
               <dd>
@@ -312,8 +312,8 @@ function Step({
   const done = statusRank(state) <= statusRank(current);
   const isCurrent = state === current;
   const isLast = statusRank(state) === ORDER_STATUSES.length - 1;
-  // The timeline: ✓ for reached steps, a pulsing dot for the one in
-  // progress, a line down to the next step.
+  // The timeline: a Cocoa tick for reached steps, a pulsing Coral dot with a Cocoa edge
+  // for the one in progress, an outlined ring for the next ones.
   const inProgress = isCurrent && !isLast;
   return (
     <li
@@ -331,17 +331,29 @@ function Step({
       <span className="flex items-center gap-4">
         <span
           aria-hidden="true"
-          className={`relative flex size-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold text-brand-contrast ${
-            done ? 'bg-brand' : 'bg-border'
-          }`}
+          className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-brand-contrast ${
+            done ? 'border-brand' : 'border-border-control'
+          } ${done && !inProgress ? 'bg-brand' : 'bg-surface'}`}
         >
           {inProgress ? (
-            <span className="size-2.5 rounded-full bg-surface motion-safe:animate-step-pulse" />
+            <span className="size-3 rounded-full bg-action motion-safe:animate-step-pulse" />
           ) : done ? (
-            '✓'
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4"
+            >
+              <path d="m3.5 8.5 3 3 6-7" />
+            </svg>
           ) : null}
         </span>
-        <span className={done ? 'font-semibold text-text' : 'text-text-muted'}>
+        <span
+          className={isCurrent ? 'font-bold text-text' : done ? 'text-text' : 'text-text-muted'}
+        >
           {STATUS_COPY[state].label}
           <span className="sr-only">{done ? ' (done)' : ' (not yet)'}</span>
         </span>

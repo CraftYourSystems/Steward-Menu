@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Money } from '@/components/ui/Money';
 import { PageTitleBar } from '@/components/ui/PageTitleBar';
@@ -356,10 +356,7 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
           <h3 id="review-customer" className="text-base font-bold tracking-tight text-text">
             Your details
           </h3>
-          <Link
-            href={`${base}/details`}
-            className="inline-flex min-h-8 items-center rounded-full border-[1.5px] border-border-control bg-accent-subtle px-3 text-xs font-semibold text-brand hover:bg-accent"
-          >
+          <Link href={`${base}/details`} className={buttonClasses('soft', 'sm')}>
             Change
           </Link>
         </div>

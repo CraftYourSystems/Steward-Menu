@@ -97,6 +97,7 @@ describe('the details page', () => {
     expect(name).toHaveAttribute('aria-invalid', 'true');
     expect(name).toHaveAccessibleDescription('Enter your name.');
     expect(mobile).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveFocus(); // the first field to correct
     expect(mobile).toHaveAccessibleDescription(
       expect.stringContaining('Enter a 10-digit Indian mobile number, for example 98765 43210.'),
     );
