@@ -15,19 +15,30 @@ export function PageTitleBar({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-5 grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-3">
+    <div className="mb-5 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
       {back ? (
         <Link
           href={back.href}
           aria-label={back.label}
-          className="flex size-10 items-center justify-center rounded-full border border-border-control bg-surface text-text shadow-xs transition-transform hover:bg-accent-subtle motion-safe:active:scale-90"
+          className="flex size-11 items-center justify-center rounded-full border border-border-control bg-surface text-text shadow-xs transition-transform hover:bg-accent-subtle motion-safe:active:scale-90"
         >
-          <span aria-hidden="true">←</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-5"
+          >
+            <path d="M16 10H4m5-5-5 5 5 5" />
+          </svg>
         </Link>
       ) : (
         <span />
       )}
-      <h2 id={id} className="text-center text-base font-bold tracking-tight text-text">
+      <h2 id={id} className="text-center text-xl font-bold tracking-tight text-text">
         {title}
       </h2>
       <span />

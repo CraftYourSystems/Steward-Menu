@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { inputClasses } from '@/components/ui/input';
 import { Money } from '@/components/ui/Money';
 import { PageTitleBar } from '@/components/ui/PageTitleBar';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -244,7 +245,7 @@ function InstructionsForm({
         maxLength={SPECIAL_INSTRUCTIONS_MAX_LENGTH}
         rows={2}
         aria-describedby={`${id}-hint`}
-        className="w-full resize-none rounded-xl border-[1.5px] border-border-control bg-surface px-4 py-3 text-base text-text focus:border-brand"
+        className={`resize-none py-3 ${inputClasses()}`}
       />
       <p id={`${id}-hint`} className="mt-1 text-xs text-text-muted">
         For example &quot;no onion&quot;. Up to {SPECIAL_INSTRUCTIONS_MAX_LENGTH} characters; it

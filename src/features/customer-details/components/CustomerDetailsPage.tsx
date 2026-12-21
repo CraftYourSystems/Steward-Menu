@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { inputClasses } from '@/components/ui/input';
 import { PageTitleBar } from '@/components/ui/PageTitleBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StickyFooter } from '@/components/ui/StickyFooter';
@@ -198,7 +199,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`min-h-12 w-full rounded-xl border-[1.5px] bg-surface px-4 text-base text-text focus:border-brand ${error ? 'border-danger' : 'border-border-control'}`}
+        className={`min-h-12 ${inputClasses(Boolean(error))}`}
       />
       {hint ? (
         <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed text-text-muted">

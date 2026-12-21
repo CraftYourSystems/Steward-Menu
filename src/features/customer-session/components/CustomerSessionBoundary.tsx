@@ -182,7 +182,7 @@ export function CustomerSessionBoundary({
   return (
     <CustomerSessionContext.Provider value={value}>
       <RestaurantHeader
-        eyebrow="Welcome to"
+        eyebrow={pathname === `/t/${encodeURIComponent(qrCode)}` ? 'Welcome to' : undefined}
         restaurantName={data.restaurantName}
         tableNumber={data.tableNumber}
       />
