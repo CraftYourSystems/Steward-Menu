@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { buildCustomerMenu } from '@/test/factories/customer';
@@ -31,6 +31,14 @@ describe('customer menu images', () => {
     expect(image).toHaveAttribute('height', '600');
   });
 
+  it('removes a photo that fails to load: the row becomes a text-only row', () => {
+    render(<CustomerMenuView menu={menuWithImage()} renderAction={() => <button>Add</button>} />);
+    fireEvent.error(screen.getByRole('img', { name: 'Photo of Dal Makhani' }));
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText('Dal Makhani')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(3);
+  });
+
   it('renders no image, and no placeholder, for an item without one', () => {
     render(<CustomerMenuView menu={CustomerMenuSchema.parse(buildCustomerMenu())} />);
     expect(screen.getByText('Dal Makhani')).toBeVisible();
@@ -46,7 +54,7 @@ describe('customer menu images', () => {
     expect(CustomerMenuSchema.safeParse(wire).success).toBe(false);
   });
 
-  // Rendered geometry (Add at the far right, thumbnail size and containment, mobile width)
+  // Rendered geometry (the photo's size and crop, the 112px column, mobile width)
   // is asserted in a real browser: e2e/customer-mobile.spec.ts.
   it('builds every row the same way, and each cart control still works', async () => {
     const added: string[] = [];

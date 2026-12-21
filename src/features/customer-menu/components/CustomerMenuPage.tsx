@@ -19,7 +19,7 @@ import {
 import { ApiError, userMessageFor } from '@/lib/api/errors';
 import { fetchCustomerMenu } from '../api';
 import type { CustomerMenuItem } from '../schemas';
-import { filterMenuByName } from '../search';
+import { filterMenuByName, normalizeSearchText } from '../search';
 import { CustomerMenuView } from './CustomerMenuView';
 
 /**
@@ -71,45 +71,34 @@ export function CustomerMenuPage() {
 
   // A dish may have several cart lines (different instructions, S3). The menu
   // adds to the line without instructions; each line is changed on the cart page.
-  const renderAction = (item: CustomerMenuItem) => {
-    const count = inCart.get(item.id) ?? 0;
-    return (
-      // The count sits under the button: the control stays narrow and the button never moves.
-      <div className="flex flex-col-reverse items-end gap-1">
-        {count > 0 ? (
-          <span className="rounded-full bg-accent px-2 text-xs leading-4 font-semibold whitespace-nowrap text-brand tabular-nums">
-            {count} in cart
-          </span>
-        ) : null}
-        <Button
-          variant="soft"
-          size="sm"
-          // Focusing a button scrolls it clear of the floating cart bar, not just on screen.
-          className="scroll-mb-32 gap-1"
-          aria-label={`Add ${item.name}`}
-          disabled={changes.isPending}
-          onClick={(event) => {
-            // `detail` is 0 when Enter or Space made the click.
-            pressedByKeyboard.current = event.detail === 0 ? event.currentTarget : null;
-            changes.add(item.id);
-          }}
-        >
-          <span aria-hidden="true">+</span>
-          Add
-        </Button>
-      </div>
-    );
-  };
+  const renderAction = (item: CustomerMenuItem) => (
+    <Button
+      variant="soft"
+      size="sm"
+      // Focusing a button scrolls it clear of the category chips and the floating cart bar.
+      className="w-full scroll-mt-20 scroll-mb-32 gap-1"
+      aria-label={`Add ${item.name}`}
+      disabled={changes.isPending}
+      onClick={(event) => {
+        // `detail` is 0 when Enter or Space made the click.
+        pressedByKeyboard.current = event.detail === 0 ? event.currentTarget : null;
+        changes.add(item.id);
+      }}
+    >
+      <span aria-hidden="true">+</span>
+      Add
+    </Button>
+  );
 
   return (
     <>
       {hasDishes ? (
-        <div className="mb-6">
+        <div className="mb-4">
           <label htmlFor="menu-search" className="sr-only">
             Search dishes
           </label>
           {/* The focus outline moves from the input to the capsule. */}
-          <div className="flex items-center gap-3 rounded-3xl border border-border-control bg-surface px-4 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+          <div className="flex items-center gap-3 rounded-3xl border-[1.5px] border-border-control bg-surface px-4 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus hover:border-brand">
             <SearchIcon />
             <input
               id="menu-search"
@@ -127,12 +116,20 @@ export function CustomerMenuPage() {
       <CustomerMenuView
         menu={filterMenuByName(menu.data, search)}
         renderAction={renderAction}
+        inCart={inCart}
+        showCategories={normalizeSearchText(search) === ''}
         empty={
           hasDishes ? (
             <EmptyState title="No dishes match" description="Try another dish name." />
           ) : undefined
         }
       />
+      {/* The bar appears silently, so a screen reader hears each new count here. */}
+      <p role="status" className="sr-only">
+        {cart.data && cart.data.itemCount > 0
+          ? `Cart updated: ${cart.data.itemCount} in total.`
+          : ''}
+      </p>
       {cart.data ? (
         <CartSummary cart={cart.data} cartHref={`/t/${encodeURIComponent(qrCode)}/cart`} />
       ) : null}

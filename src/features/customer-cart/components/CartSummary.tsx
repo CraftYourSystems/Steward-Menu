@@ -14,7 +14,7 @@ export function CartSummary({ cart, cartHref }: { cart: Cart; cartHref: string }
   return (
     <section
       aria-label="Your cart"
-      className="sticky bottom-4 mt-8 flex items-center justify-between gap-4 rounded-3xl bg-brand px-5 py-4 text-nav-text shadow-md motion-safe:animate-bar-in"
+      className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] mt-8 flex items-center justify-between gap-4 rounded-3xl bg-brand px-5 py-3 text-nav-text shadow-md motion-safe:animate-bar-in"
     >
       {/* Stacked on narrow phones, where one line would break wherever it ran out of room. */}
       <p className="flex flex-col items-start gap-1 text-sm min-[390px]:block">
@@ -28,7 +28,7 @@ export function CartSummary({ cart, cartHref }: { cart: Cart; cartHref: string }
       </p>
       <Link
         href={cartHref}
-        className="inline-flex min-h-10 shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-6 focus-visible:after:outline-focus-inverse"
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-6 focus-visible:after:outline-focus-inverse"
       >
         View cart
         <span aria-hidden="true">→</span>
