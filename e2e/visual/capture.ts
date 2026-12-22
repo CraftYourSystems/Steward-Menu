@@ -28,16 +28,6 @@ export async function capture(page: Page, name: string, options: CaptureOptions 
         return image.decode();
       }),
     );
-    // A bar still sliding in is drawn on its own layer, so its text and shadow rasterise
-    // slightly differently (1 in 200 desktop runs). Endless ones, like the step pulse, are frozen by
-    // the screenshot itself.
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-        .map((animation) => animation.finished),
-    );
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
 
   // The viewport shot is the main check: it shows sticky elements and what is cut off.

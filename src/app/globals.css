@@ -73,7 +73,7 @@
   --tracking-tight: -0.02em;
   --tracking-eyebrow: 0.12em;
 
-  --animate-bar-in: bar-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  --animate-bar-in: bar-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-step-pulse: step-pulse 1.4s ease-in-out infinite;
 
   @keyframes bar-in {
