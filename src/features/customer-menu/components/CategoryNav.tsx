@@ -70,6 +70,8 @@ export function CategoryNav({ sections }: { sections: { headingId: string; title
     >
       <div
         ref={row}
+        // Firefox otherwise adds the overflowing row as an unnamed Tab stop; each chip scrolls into view on focus.
+        tabIndex={-1}
         className="relative flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 py-2"
       >
         {sections.map(({ headingId, title }) => {

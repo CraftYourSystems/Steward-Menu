@@ -28,6 +28,8 @@ describe('category chips', () => {
     renderCustomerPage();
     const links = within(await chips()).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['Mains', 'Starters', 'Other dishes']);
+    // Only the chips take focus, not the row that scrolls them.
+    expect(links[0]?.parentElement).toHaveAttribute('tabindex', '-1');
     for (const link of links) {
       const heading = document.querySelector(link.getAttribute('href')!);
       expect(heading).toHaveTextContent(link.textContent!);
