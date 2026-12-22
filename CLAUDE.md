@@ -59,6 +59,9 @@ Next.js (App Router), React, TypeScript (strict), TanStack Query, Zod, Tailwind 
 
 - Mobile-first, touch-friendly, fast to scan.
 - Use the Steward tokens (`src/styles/tokens.css`, `src/app/globals.css`); never scatter raw colour values in components.
+- Steward's identity is **Coral & Cocoa** (Phase 2 Final Design Specification 2.0, approved 2026-12-21): Warm Sand page, Coral main action with a Dark Brown label, Cocoa brand and payment, Peach accent. It replaces the prototype's Teal, gradients and glass. Steward-Frontend uses the same token names and values; change both together.
+- Coral is never text, a focus ring or a status, and never carries white text. Links are always underlined. Focus is Cocoa on light surfaces and Peach on Cocoa surfaces. Status always has text.
+- Figtree is the interface typeface, with `tabular-nums` for prices, totals, quantities and order tokens. DM Serif Display (weight 400) is only for the restaurant name. Expletus Sans is not used here.
 - Restaurant branding comes from the backend (F8-BCD-5) and is contrast-checked; until it exists, the Steward base design applies.
 - The original prototype in this repository's history (commit `d2fba7a`) is a **visual reference only**. Never bring back its localStorage state, static data, simulated payment, fake order IDs or status, client-side pricing or tax, add-ons, description search, order history, cancellation or reorder.
 
