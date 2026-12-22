@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Money } from '@/components/ui/Money';
@@ -300,7 +301,7 @@ function PaymentState({
 }: PaymentStateProps) {
   const payment = checkout.payment;
   const attemptsLeft = payment ? payment.attemptsMade < payment.attemptsLimit : true;
-  // The prototype's payment amount: a quiet label over the large total.
+  // The payment amount: a quiet label over the large total.
   const total = (
     <p className="mt-5 text-sm text-text-muted">
       Order total{' '}
@@ -314,7 +315,7 @@ function PaymentState({
       Review / change order
     </Button>
   );
-  const retry = (label: string, variant: 'confirm' | 'secondary' = 'confirm') => (
+  const retry = (label: string, variant: 'payment' | 'secondary' = 'payment') => (
     <Button variant={variant} disabled={busy} onClick={onRetry}>
       {label}
     </Button>
@@ -468,12 +469,12 @@ function PaymentState({
   );
 }
 
-/** The prototype's payment spinner. Decorative: the heading says what is happening. */
+/** Decorative: the heading says what is happening. */
 function Spinner() {
   return (
     <span
       aria-hidden="true"
-      className="mx-auto mb-4 block size-6 rounded-full border-2 border-border border-t-confirmation motion-safe:animate-spin"
+      className="mx-auto mb-4 block size-6 rounded-full border-2 border-border border-t-payment motion-safe:animate-spin"
     />
   );
 }
@@ -481,8 +482,8 @@ function Spinner() {
 function NoticeMessage({ notice }: { notice: PaymentNotice | null }) {
   if (!notice || typeof notice === 'string') return null;
   return (
-    <div role="alert" className="rounded-2xl border border-danger bg-danger-subtle px-4 py-3">
+    <Alert role="alert" tone="danger">
       <p className="text-sm text-text">{notice.message}</p>
-    </div>
+    </Alert>
   );
 }

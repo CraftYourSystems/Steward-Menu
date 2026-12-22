@@ -33,6 +33,16 @@ export async function capture(page: Page, name: string, options: CaptureOptions 
   // The viewport shot is the main check: it shows sticky elements and what is cut off.
   await expect(page).toHaveScreenshot(`${name}.png`);
   if (options.fullPage) {
-    await expect(page).toHaveScreenshot(`${name}-full.png`, { fullPage: true });
+    // Not Playwright's `fullPage`: each such capture shifts the scroll position, and a sticky
+    // element (the cart bar, the checkout footer) moves with it, so the image depended on how
+    // many captures came before. In a window as tall as the page there is nothing to scroll.
+    const viewport = page.viewportSize()!;
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({
+      width: viewport.width,
+      height: Math.max(viewport.height, height),
+    });
+    await expect(page).toHaveScreenshot(`${name}-full.png`);
+    await page.setViewportSize(viewport);
   }
 }

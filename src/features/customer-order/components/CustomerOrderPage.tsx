@@ -197,8 +197,7 @@ function OrderView({
     <article aria-labelledby="order-title" className="space-y-4">
       <RestaurantHeader restaurantName={order.restaurantName} tableNumber={order.tableNumber} />
 
-      {/* The prototype's order header card. */}
-      <section className="rounded-3xl bg-brand bg-gradient-card p-6 text-text-inverse shadow-brand">
+      <section className="rounded-3xl bg-brand p-5 text-text-inverse">
         <h2 id="order-title" className="text-xs font-semibold tracking-[0.04em] uppercase">
           Your order
         </h2>
@@ -206,7 +205,7 @@ function OrderView({
           <div>
             <p className="text-sm">Your token</p>
             <p
-              className="mt-1 font-display text-5xl leading-none font-bold tabular-nums"
+              className="mt-1 text-5xl leading-none font-bold tabular-nums"
               aria-label={`Token ${order.tokenNumber}`}
             >
               {order.tokenNumber}
@@ -218,7 +217,7 @@ function OrderView({
         </div>
       </section>
 
-      <section aria-labelledby="status-title" className="rounded-3xl bg-surface p-6 shadow-sm">
+      <section aria-labelledby="status-title" className="rounded-3xl bg-surface p-5 shadow-sm">
         <h2 id="status-title" className="text-base font-bold tracking-tight text-text">
           Order status
         </h2>
@@ -248,7 +247,8 @@ function OrderView({
             <li key={index} className="flex items-start justify-between gap-4 py-3 text-sm">
               <div className="min-w-0">
                 <p className="font-medium break-words text-text">
-                  <span className="font-bold text-brand">{item.quantity} ×</span> {item.name}
+                  <span className="font-bold text-brand tabular-nums">{item.quantity} ×</span>{' '}
+                  {item.name}
                 </p>
                 {item.specialInstructions ? (
                   <p className="mt-0.5 text-xs break-words text-text-muted italic">
@@ -265,12 +265,12 @@ function OrderView({
 
         <section
           aria-labelledby="amounts-title"
-          className="mt-2 border-t border-dashed border-border-strong pt-4"
+          className="mt-2 border-t border-dashed border-border-control pt-4"
         >
           <h2 id="amounts-title" className="sr-only">
             Amounts
           </h2>
-          <dl className="space-y-2 text-xs">
+          <dl className="space-y-2 text-sm">
             <div className="flex justify-between text-text-muted">
               <dt>Subtotal</dt>
               <dd>
@@ -285,7 +285,7 @@ function OrderView({
                 </dd>
               </div>
             ))}
-            <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-text">
+            <div className="flex justify-between border-t border-border pt-2 text-base font-bold text-text">
               {/* Steward never learns whether cash was paid. */}
               <dt>{order.cash ? 'Total' : 'Total paid'}</dt>
               <dd>
@@ -312,8 +312,8 @@ function Step({
   const done = statusRank(state) <= statusRank(current);
   const isCurrent = state === current;
   const isLast = statusRank(state) === ORDER_STATUSES.length - 1;
-  // The prototype's timeline: ✓ for reached steps, a pulsing dot for the one in
-  // progress, a line down to the next step.
+  // The timeline: a Cocoa tick for reached steps, a pulsing Coral dot with a Cocoa edge
+  // for the one in progress, an outlined ring for the next ones.
   const inProgress = isCurrent && !isLast;
   return (
     <li
@@ -331,17 +331,29 @@ function Step({
       <span className="flex items-center gap-4">
         <span
           aria-hidden="true"
-          className={`relative flex size-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold text-brand-contrast ${
-            done ? 'bg-brand' : 'bg-border'
-          }`}
+          className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-brand-contrast ${
+            done ? 'border-brand' : 'border-border-control'
+          } ${done && !inProgress ? 'bg-brand' : 'bg-surface'}`}
         >
           {inProgress ? (
-            <span className="size-2.5 rounded-full bg-surface motion-safe:animate-step-pulse" />
+            <span className="size-3 rounded-full bg-action motion-safe:animate-step-pulse" />
           ) : done ? (
-            '✓'
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4"
+            >
+              <path d="m3.5 8.5 3 3 6-7" />
+            </svg>
           ) : null}
         </span>
-        <span className={done ? 'font-semibold text-text' : 'text-text-muted'}>
+        <span
+          className={isCurrent ? 'font-bold text-text' : done ? 'text-text' : 'text-text-muted'}
+        >
           {STATUS_COPY[state].label}
           <span className="sr-only">{done ? ' (done)' : ' (not yet)'}</span>
         </span>
@@ -377,7 +389,7 @@ function LiveIndicator({
         <span className="inline-flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className={`size-1.5 rounded-full ${realtime.status === 'live' ? 'bg-brand motion-safe:animate-step-pulse' : 'bg-border-strong'}`}
+            className={`size-1.5 rounded-full ${realtime.status === 'live' ? 'bg-success motion-safe:animate-step-pulse' : 'bg-border-control'}`}
           />
           {label}
         </span>

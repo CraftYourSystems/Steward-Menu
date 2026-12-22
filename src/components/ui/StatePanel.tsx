@@ -19,13 +19,15 @@ export function StatePanel({
   role,
   headingLevel: Heading = 'h2',
 }: StatePanelProps) {
-  const toneClasses =
-    tone === 'danger' ? 'border-danger bg-danger-subtle' : 'border-border bg-surface shadow-sm';
+  const toneClasses = tone === 'danger' ? 'border-l-4 border-danger' : 'border-border shadow-sm';
 
   return (
-    <section role={role} className={`rounded-3xl border px-6 py-10 text-center ${toneClasses}`}>
+    <section
+      role={role}
+      className={`rounded-3xl border bg-surface px-6 py-10 text-center ${toneClasses}`}
+    >
       <Heading
-        className={`font-display text-xl leading-tight font-bold tracking-tight ${tone === 'danger' ? 'text-danger' : 'text-text'}`}
+        className={`text-xl leading-tight font-bold tracking-tight ${tone === 'danger' ? 'text-danger' : 'text-text'}`}
       >
         {title}
       </Heading>

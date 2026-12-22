@@ -18,7 +18,6 @@ Menu, cart, details, checkout (online and Cash), payment return and order status
 
 Known problems that the first images show on purpose:
 
-- With Cash offered, the payment buttons cover the total on phones and in landscape until the customer scrolls.
 - Wide screens show a narrow centred column.
 - Some touch targets are small.
 
@@ -59,6 +58,7 @@ Assert the heading **and** the data that prove the right screen rendered, then c
 
 - The browser and the mock API both stop at one instant (`e2e/visual/now.ts`), in the `Asia/Kolkata` time zone.
 - Animations are finished or stopped, and the text cursor is hidden.
+- A `-full` image is taken in a window as tall as the page. Playwright's own `fullPage` option shifts the scroll position on every capture, which moves sticky elements.
 - No pixel may differ. The colour threshold is 0.02 (Playwright's default, 0.2, misses small token changes).
 - Nothing is masked. One value is replaced in the API response: the token number, which the mock counts up across all tests.
 

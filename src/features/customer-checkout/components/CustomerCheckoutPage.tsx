@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button } from '@/components/ui/Button';
+import { Alert } from '@/components/ui/Alert';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Money } from '@/components/ui/Money';
 import { PageTitleBar } from '@/components/ui/PageTitleBar';
@@ -249,7 +250,11 @@ export function CustomerCheckoutPage() {
           title="Ready to review?"
           description="We'll check your cart and calculate the total, including tax."
           action={
-            <Button disabled={review.isPending} onClick={() => review.mutate()}>
+            <Button
+              disabled={review.isPending}
+              pending={review.isPending}
+              onClick={() => review.mutate()}
+            >
               {review.isPending ? 'Reviewing…' : 'Review order'}
             </Button>
           }
@@ -283,12 +288,12 @@ function ReviewProblemNotice({ problem }: { problem: ReviewProblem | null }) {
   })();
   if (!message) return null;
   return (
-    <div role="alert" className="mb-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3">
+    <Alert role="alert" tone="danger" className="mb-4">
       <p className="text-sm text-text">{message}</p>
       {problem.kind === 'error' && problem.requestId ? (
         <p className="mt-1 font-mono text-xs text-text-muted">Reference: {problem.requestId}</p>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 
@@ -322,12 +327,12 @@ function PayProblemNotice({ problem }: { problem: PaymentProblem | null }) {
   })();
   if (!message) return null;
   return (
-    <div role="alert" className="mb-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3">
+    <Alert role="alert" tone="danger" className="mb-4">
       <p className="text-sm text-text">{message}</p>
       {problem.kind === 'error' && problem.requestId ? (
         <p className="mt-1 font-mono text-xs text-text-muted">Reference: {problem.requestId}</p>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 
@@ -351,10 +356,7 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
           <h3 id="review-customer" className="text-base font-bold tracking-tight text-text">
             Your details
           </h3>
-          <Link
-            href={`${base}/details`}
-            className="inline-flex min-h-8 items-center rounded-full border-[1.5px] border-brand-border bg-brand-surface px-3 text-xs font-semibold text-brand hover:bg-brand-subtle"
-          >
+          <Link href={`${base}/details`} className={buttonClasses('soft', 'sm')}>
             Change
           </Link>
         </div>
@@ -377,7 +379,8 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
             <li key={index} className="flex items-start justify-between gap-4 py-3 text-sm">
               <div className="min-w-0">
                 <p className="font-medium break-words text-text">
-                  <span className="font-bold text-brand">{line.quantity} ×</span> {line.name}
+                  <span className="font-bold text-brand tabular-nums">{line.quantity} ×</span>{' '}
+                  {line.name}
                 </p>
                 <p className="mt-0.5 text-xs text-text-muted">
                   <Money amountMinor={line.unitPriceMinor} /> each
@@ -412,7 +415,7 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
               </dd>
             </div>
           ))}
-          <div className="flex justify-between border-t-[1.5px] border-dashed border-border-strong pt-4 text-xl font-bold tracking-tight">
+          <div className="flex justify-between border-t-[1.5px] border-dashed border-border-control pt-4 text-xl font-bold tracking-tight">
             <dt className="text-text">Total</dt>
             <dd className="text-text">
               <Money amountMinor={checkout.totalMinor} />
@@ -423,11 +426,19 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
 
       {checkout.status === 'open' ? (
         <StickyFooter>
+          {/* Repeats the Amounts card's Total, so it is in view when the order is long. */}
+          <dl className="mb-3 flex justify-between text-xl font-bold tracking-tight text-text">
+            <dt>Total</dt>
+            <dd>
+              <Money amountMinor={checkout.totalMinor} />
+            </dd>
+          </dl>
           {online ? (
             <Button
-              variant="confirm"
+              variant="payment"
               className="w-full"
               disabled={pending !== null}
+              pending={pending === 'online'}
               onClick={() => onPay(checkout.checkoutId)}
             >
               {pending === 'online' ? 'Opening payment…' : cash ? 'Pay online' : 'Pay'}
@@ -436,9 +447,10 @@ function ReviewedOrder({ checkout, base, pending, onPay, onCash }: ReviewedOrder
           {cash ? (
             <>
               <Button
-                variant={online ? 'secondary' : 'confirm'}
+                variant={online ? 'secondary' : 'payment'}
                 className={online ? 'mt-3 w-full' : 'w-full'}
                 disabled={pending !== null}
+                pending={pending === 'cash'}
                 aria-describedby="cash-hint"
                 onClick={() => onCash(checkout.checkoutId)}
               >

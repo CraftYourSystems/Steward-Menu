@@ -1,3 +1,4 @@
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { cartProblemMessage, type CartProblem } from '../cart-problem';
 
@@ -12,10 +13,7 @@ export function CartProblemNotice({
   const message = problem ? cartProblemMessage(problem) : null;
   if (!problem || !message) return null;
   return (
-    <div
-      role="alert"
-      className="mb-4 flex items-start justify-between gap-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3"
-    >
+    <Alert role="alert" tone="danger" className="mb-4 flex items-start justify-between gap-4">
       <div className="text-sm text-text">
         <p>{message}</p>
         {problem.kind === 'error' && problem.requestId ? (
@@ -25,6 +23,6 @@ export function CartProblemNotice({
       <Button variant="secondary" size="sm" onClick={onDismiss}>
         Dismiss
       </Button>
-    </div>
+    </Alert>
   );
 }

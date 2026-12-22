@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { inputClasses } from '@/components/ui/input';
 import { Money } from '@/components/ui/Money';
 import { PageTitleBar } from '@/components/ui/PageTitleBar';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -47,15 +49,12 @@ export function CustomerCartPage() {
       />
 
       {availabilityChanged && hasUnavailable ? (
-        <div
-          role="alert"
-          className="mb-4 rounded-2xl border border-danger bg-danger-subtle px-4 py-3"
-        >
+        <Alert role="alert" tone="danger" className="mb-4">
           <p className="text-sm text-text">
             Some dishes in your cart are no longer available. Remove them, then review your order
             again.
           </p>
-        </div>
+        </Alert>
       ) : null}
 
       <CartProblemNotice problem={changes.problem} onDismiss={changes.clearProblem} />
@@ -145,12 +144,12 @@ function CartLineRow({
     <li className="py-5" aria-label={label}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold break-words text-text">{line.name}</p>
-          <p className="mt-0.5 text-xs text-text-muted">
+          <p className="font-bold tracking-tight break-words text-text">{line.name}</p>
+          <p className="mt-0.5 text-sm text-text-muted">
             <Money amountMinor={line.unitPriceMinor} /> each
           </p>
           {line.specialInstructions && !editing ? (
-            <p className="mt-1 text-xs break-words text-text-muted italic">
+            <p className="mt-1 text-sm break-words text-text-muted italic">
               Note: {line.specialInstructions}
             </p>
           ) : null}
@@ -161,7 +160,7 @@ function CartLineRow({
           )}
         </div>
         <p
-          className={`shrink-0 text-sm font-bold ${line.available ? 'text-text' : 'text-text-muted line-through'}`}
+          className={`shrink-0 font-bold ${line.available ? 'text-text' : 'text-text-muted line-through'}`}
         >
           <span className="sr-only">{line.available ? 'Line total ' : 'Not included: '}</span>
           <Money amountMinor={line.lineTotalMinor} />
@@ -188,11 +187,13 @@ function CartLineRow({
           onDecrease={() => (line.quantity > 1 ? onSetQuantity(line.quantity - 1) : onRemove())}
           onIncrease={() => onSetQuantity(line.quantity + 1)}
         />
-        <div className="flex gap-2">
+        {/* Pulled right, so the last label lines up with the line total. */}
+        <div className="-mr-2 flex">
           {editing ? null : (
             <Button
-              variant="soft"
+              variant="link"
               size="sm"
+              className="px-2"
               aria-label={`${line.specialInstructions ? 'Edit' : 'Add'} instructions for ${label}`}
               disabled={disabled}
               onClick={() => setEditing(true)}
@@ -201,8 +202,9 @@ function CartLineRow({
             </Button>
           )}
           <Button
-            variant="secondary"
+            variant="link"
             size="sm"
+            className="px-2"
             aria-label={`Remove ${label}`}
             disabled={disabled}
             onClick={onRemove}
@@ -246,7 +248,7 @@ function InstructionsForm({
         maxLength={SPECIAL_INSTRUCTIONS_MAX_LENGTH}
         rows={2}
         aria-describedby={`${id}-hint`}
-        className="w-full resize-none rounded-xl border-[1.5px] border-border-strong bg-surface px-4 py-3 text-base text-text focus:border-brand focus:shadow-ring-brand"
+        className={`resize-none py-3 ${inputClasses()}`}
       />
       <p id={`${id}-hint`} className="mt-1 text-xs text-text-muted">
         For example &quot;no onion&quot;. Up to {SPECIAL_INSTRUCTIONS_MAX_LENGTH} characters; it
